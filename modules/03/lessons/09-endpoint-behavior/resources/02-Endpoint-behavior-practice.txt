@@ -1,0 +1,22 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 9: Endpoint behavior
+Resource: Endpoint behavior practice
+Purpose: Requests and expected contract checks, ordered so the starting collection stays fixed until creation.
+
+Start the example using the FastAPI installation from your course setup:
+fastapi dev main.py
+
+In a second macOS or Linux terminal, send these requests in order:
+curl -i "http://127.0.0.1:8000/tickets"
+curl -i "http://127.0.0.1:8000/tickets?status=open&offset=0&limit=2"
+curl -i "http://127.0.0.1:8000/tickets?status=open&offset=2&limit=2"
+curl -i "http://127.0.0.1:8000/tickets?status=open&offset=3&limit=2"
+curl -i "http://127.0.0.1:8000/tickets?offset=-1&limit=2"
+curl -i -X POST "http://127.0.0.1:8000/tickets" -H "Content-Type: application/json" -d '{"subject":"Login loop","status":"open"}'
+curl -i "http://127.0.0.1:8000/tickets/102"
+curl -i "http://127.0.0.1:8000/tickets/999"
+
+Before the POST, check these predictions against the responses: unfiltered default page IDs 101 and 102 with total 4; first open page IDs 101 and 103 with total 3; second open page ID 104 with total 3; open offset 3 has empty items with status 200 and total 3; negative offset gets status 422. A single POST after a fresh start creates ID 105 with status 201. Existing ticket 102 gets status 200; absent ticket 999 gets status 404.
+
+On Windows PowerShell, use curl.exe rather than curl for the GET requests. For the POST, the interactive request form is available at http://127.0.0.1:8000/docs.
+
+Verified course plan date: 2026-11-03

@@ -1,0 +1,124 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 16: Alembic migrations
+Resource: Alembic two-database migration lab
+Purpose: Complete example files, commands, and observable checks for repeating the demonstrated upgrade.
+
+Prerequisites: a running PostgreSQL server; a local database role that can create databases; Python and the PostgreSQL client commands available in your terminal. The primary commands below assume local PostgreSQL connection settings are already configured so createdb and psql use the same role, and that the role can connect through the local socket. If you connect over a host or use a different role, supply your working PostgreSQL client connection settings and set DATABASE_URL to the matching postgresql+psycopg URL. Do not commit credentials.
+
+Setup:
+mkdir migration_lab
+cd migration_lab
+python -m pip install alembic sqlalchemy "psycopg[binary]"
+alembic init alembic
+
+Replace alembic/env.py with:
+import os
+
+from alembic import context
+from sqlalchemy import create_engine
+from sqlalchemy.pool import NullPool
+
+
+def run_migrations_online():
+    engine = create_engine(os.environ["DATABASE_URL"], poolclass=NullPool)
+    try:
+        with engine.connect() as connection:
+            context.configure(connection=connection)
+            with context.begin_transaction():
+                context.run_migrations()
+    finally:
+        engine.dispose()
+
+
+if context.is_offline_mode():
+    raise RuntimeError("This lab runs online migrations only")
+else:
+    run_migrations_online()
+
+Create the first file:
+alembic revision --rev-id 0001 -m "create tickets"
+
+Replace alembic/versions/0001_create_tickets.py with:
+"""Create tickets."""
+
+from alembic import op
+import sqlalchemy as sa
+
+revision = "0001"
+down_revision = None
+branch_labels = None
+depends_on = None
+
+
+def upgrade():
+    op.create_table(
+        "tickets",
+        sa.Column("id", sa.Integer(), sa.Identity(), primary_key=True),
+        sa.Column("title", sa.String(length=200), nullable=False),
+    )
+
+
+def downgrade():
+    op.drop_table("tickets")
+
+Create the second file:
+alembic revision --rev-id 0002 -m "add ticket priority"
+
+Replace alembic/versions/0002_add_ticket_priority.py with:
+"""Add ticket priority."""
+
+from alembic import op
+import sqlalchemy as sa
+
+revision = "0002"
+down_revision = "0001"
+branch_labels = None
+depends_on = None
+
+
+def upgrade():
+    op.add_column(
+        "tickets",
+        sa.Column(
+            "priority",
+            sa.String(length=12),
+            nullable=False,
+            server_default="normal",
+        ),
+    )
+
+
+def downgrade():
+    op.drop_column("tickets", "priority")
+
+Inspect revision order:
+alembic history
+
+Create both databases:
+createdb tickets_clean
+createdb tickets_populated
+
+Clean path:
+export DATABASE_URL='postgresql+psycopg:///tickets_clean'
+alembic upgrade head
+alembic current
+psql -d tickets_clean -v ON_ERROR_STOP=1 -c "SELECT column_name, is_nullable, column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='tickets' ORDER BY ordinal_position"
+psql -d tickets_clean -v ON_ERROR_STOP=1 -c "SELECT id, title, priority FROM tickets ORDER BY id"
+Check for revision 0002, columns id/title/priority, priority not nullable with a normal default, and no ticket rows.
+
+Populated path:
+export DATABASE_URL='postgresql+psycopg:///tickets_populated'
+alembic upgrade 0001
+alembic current
+psql -d tickets_populated -v ON_ERROR_STOP=1 -c "INSERT INTO tickets (title) VALUES ('Existing ticket') RETURNING id, title"
+alembic upgrade head
+alembic current
+psql -d tickets_populated -v ON_ERROR_STOP=1 -c "SELECT column_name, is_nullable, column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='tickets' ORDER BY ordinal_position"
+psql -d tickets_populated -v ON_ERROR_STOP=1 -c "SELECT id, title, priority FROM tickets ORDER BY id"
+psql -d tickets_populated -v ON_ERROR_STOP=1 -c "INSERT INTO tickets (title) VALUES ('New ticket') RETURNING id, title, priority"
+Check for revision 0001 before the first insert and 0002 after the upgrade. Compare the existing row’s id and title across the upgrade; check its priority and the new row’s priority against normal. Keep both revision files with the application code.
+
+On PowerShell, set the connection variable with $env:DATABASE_URL = 'postgresql+psycopg://your-role@your-host/tickets_clean', changing the database name for the populated run, and provide the matching connection options to createdb and psql.
+
+Documentation grounding for revision files, upgrades, and database state: ([alembic.sqlalchemy.org](https://alembic.sqlalchemy.org/en/latest/tutorial.html?utm_source=openai)) Connection and server-default behavior: ([docs.sqlalchemy.org](https://docs.sqlalchemy.org/en/20/dialects/postgresql.html?utm_source=openai)) PostgreSQL database creation and column inspection: ([postgresql.org](https://www.postgresql.org/docs/current/app-createdb.html?utm_source=openai))
+
+Verified course plan date: 2026-11-03

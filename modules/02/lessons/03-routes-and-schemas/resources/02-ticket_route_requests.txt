@@ -1,0 +1,35 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 3: Routes and schemas
+Resource: ticket_route_requests
+Purpose: Ready-to-use requests for checking the typed ticket route with Bash or PowerShell.
+
+Bash or zsh:
+
+curl -s -X POST "http://127.0.0.1:8000/tickets" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Printer is offline","description":"Third-floor printer shows an offline status."}'
+
+Expected response body:
+
+{"id":1,"title":"Printer is offline","description":"Third-floor printer shows an offline status."}
+
+Windows PowerShell:
+
+$body = @{
+    title = "Printer is offline"
+    description = "Third-floor printer shows an offline status."
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/tickets" -ContentType "application/json" -Body $body
+
+Second Bash or zsh example:
+
+curl -s -X POST "http://127.0.0.1:8000/tickets" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"VPN connection fails","description":"The connection closes after sign-in."}'
+
+Expected response body:
+
+{"id":1,"title":"VPN connection fails","description":"The connection closes after sign-in."}
+
+
+Verified course plan date: 2026-11-03

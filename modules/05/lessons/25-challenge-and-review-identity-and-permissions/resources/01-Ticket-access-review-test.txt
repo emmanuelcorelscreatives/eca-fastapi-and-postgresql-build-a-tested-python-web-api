@@ -1,0 +1,92 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 25: Challenge and review: Identity and permissions
+Resource: Ticket access review test
+Purpose: Run repeatable allowed-access and cross-user denial checks against the working local ticket API.
+
+Save as tests/test_ticket_access_review.py. Requires the course test environment with pytest and httpx, a running ticket service, and the environment variables listed in the fixture checklist.
+
+import os
+
+import httpx
+import pytest
+
+
+DENIED_STATUS = 403
+
+
+def required(name):
+    value = os.environ.get(name)
+    if not value:
+        pytest.fail(f"Missing environment variable: {name}", pytrace=False)
+    return value
+
+
+@pytest.fixture(scope="module")
+def access_case():
+    case = {
+        "base_url": os.environ.get("BASE_URL", "http://127.0.0.1:8000"),
+        "alice_token": required("ALICE_TOKEN"),
+        "bob_token": required("BOB_TOKEN"),
+        "agent_token": required("AGENT_TOKEN"),
+        "admin_token": required("ADMIN_TOKEN"),
+        "alice_ticket_id": required("ALICE_TICKET_ID"),
+        "bob_ticket_id": required("BOB_TICKET_ID"),
+    }
+    if case["alice_ticket_id"] == case["bob_ticket_id"]:
+        pytest.fail("Ticket fixture IDs must differ", pytrace=False)
+    tokens = [case[f"{role}_token"] for role in ("alice", "bob", "agent", "admin")]
+    if len(set(tokens)) != len(tokens):
+        pytest.fail("Account credentials must differ", pytrace=False)
+    return case
+
+
+@pytest.fixture(scope="module")
+def client(access_case):
+    with httpx.Client(base_url=access_case["base_url"], timeout=5.0) as test_client:
+        yield test_client
+
+
+def read_ticket(client, token, ticket_id):
+    return client.get(
+        f"/tickets/{ticket_id}",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+
+def assert_visible(client, token, ticket_id):
+    response = read_ticket(client, token, ticket_id)
+    assert response.status_code == 200
+    assert str(response.json()["id"]) == ticket_id
+
+
+def assert_denied(client, token, ticket_id):
+    response = read_ticket(client, token, ticket_id)
+    assert response.status_code == DENIED_STATUS
+    body = response.json()
+    assert isinstance(body, dict)
+    assert "id" not in body
+    assert "title" not in body
+
+
+def test_requesters_read_own_tickets(client, access_case):
+    assert_visible(client, access_case["alice_token"], access_case["alice_ticket_id"])
+    assert_visible(client, access_case["bob_token"], access_case["bob_ticket_id"])
+
+
+def test_assigned_agent_reads_ticket(client, access_case):
+    assert_visible(client, access_case["agent_token"], access_case["alice_ticket_id"])
+
+
+def test_administrator_reads_ticket(client, access_case):
+    assert_visible(client, access_case["admin_token"], access_case["alice_ticket_id"])
+
+
+def test_requesters_cannot_read_each_others_tickets(client, access_case):
+    assert_denied(client, access_case["bob_token"], access_case["alice_ticket_id"])
+    assert_denied(client, access_case["alice_token"], access_case["bob_ticket_id"])
+
+
+def test_unassigned_agent_cannot_read_ticket(client, access_case):
+    assert_denied(client, access_case["agent_token"], access_case["bob_ticket_id"])
+
+
+Verified course plan date: 2026-11-03

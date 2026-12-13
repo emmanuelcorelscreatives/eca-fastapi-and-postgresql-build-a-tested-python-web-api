@@ -1,0 +1,35 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 18: Guided build: Persistence and migrations
+Resource: Local migration, seed, and API commands
+Purpose: Run the schema and seed steps, then check ticket and comment persistence with actual returned identifiers.
+
+Use the database URL for your own local training database; the example credentials below are local placeholders, not credentials to commit. In a POSIX shell:
+```sh
+export DATABASE_URL='postgresql+psycopg://ticket:localdev@localhost:5432/tickets'
+python -m alembic upgrade head
+python -m alembic current
+python -m app.seed
+python -m app.seed
+python -m uvicorn app.main:app --reload
+```
+In PowerShell, set the variable with `$env:DATABASE_URL = 'postgresql+psycopg://ticket:localdev@localhost:5432/tickets'`; run the same Python commands. Use another terminal for HTTP requests. POSIX-shell examples:
+```sh
+curl -i http://127.0.0.1:8000/tickets
+curl -i "http://127.0.0.1:8000/tickets/$(python -m app.seed id)"
+curl -i -X POST http://127.0.0.1:8000/tickets \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Cannot print label","description":"Queue pauses after upload"}'
+```
+Read the new ticket's id from that last response. In the following commands, replace `TICKET_ID` with that observed number:
+```sh
+curl -i -X POST http://127.0.0.1:8000/tickets/TICKET_ID/comments \
+  -H 'Content-Type: application/json' \
+  -d '{"body":"Confirmed the queue is paused."}'
+curl -i http://127.0.0.1:8000/tickets/TICKET_ID
+curl -i -X PATCH http://127.0.0.1:8000/tickets/TICKET_ID \
+  -H 'Content-Type: application/json' \
+  -d '{"status":"closed"}'
+curl -i http://127.0.0.1:8000/tickets/TICKET_ID
+```
+Stop the server, restart it with `python -m uvicorn app.main:app --reload`, and repeat the final detail request. On PowerShell, use the id visible in the list response instead of POSIX command substitution.
+
+Verified course plan date: 2026-11-03

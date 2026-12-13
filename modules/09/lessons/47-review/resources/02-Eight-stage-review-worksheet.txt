@@ -1,0 +1,25 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 47: Review
+Resource: Eight-stage review worksheet
+Purpose: Connect each required behavior to actual test identifiers and retained evidence without presuming a result.
+
+For each stage, fill in: Actual collected test identifier(s): ___ | Evidence folder and any additional item: ___ | Status, PASS or PENDING: ___ | Missing check or evidence: ___. Use PASS only after checking the assertions, the recorded run, and every part of the condition. A condition may require multiple tests and an operational evidence item.
+
+Stage 1 — Foundations. Condition: Health and invalid requests have the intended responses; the asynchronous-waiting versus blocking-work distinction is supported by its earlier check or explanation. Additional evidence to locate: relevant decision or review record.
+
+Stage 2 — Data contracts and errors. Condition: Create, list, and detail behavior, input/output separation, useful errors, and documented operations match their checks. Additional evidence to locate: inspected API description.
+
+Stage 3 — Persistence and migrations. Condition: Clean and populated schema upgrades work; a failed multi-step update leaves no partial business change. Additional evidence to locate: migration run or schema record.
+
+Stage 4 — Identity and permissions. Condition: Invalid credentials are rejected; requester, agent, and administrator permissions and cross-user denial follow the recorded rules. Additional evidence to locate: permission decision record.
+
+Stage 5 — Background work and reliability. Condition: Repeated ticket creation and notification delivery do not duplicate their intended effects; the crash behavior matches the durable-work decision. Additional evidence to locate: process-interruption record and decision record.
+
+Stage 6 — Testing and diagnostics. Condition: Valid, invalid, denied, and interrupted workflows are checked; correlated operational errors are recorded without secrets. Additional evidence to locate: inspected diagnostic output.
+
+Stage 7 — Containers and deployment. Condition: The image and running service satisfy the project checks for startup order, migrations, readiness during dependency failure, and graceful termination. Additional evidence to locate: container-run or operational record.
+
+Stage 8 — Capstone recovery. Condition: The integrated service demonstrates database and worker failures separately, verifies compatibility before restoring a prior version, and has a usable handover. Additional evidence to locate: integrated failure-and-recovery run and handover. Keep PENDING until that complete evidence exists.
+
+Cross-row check: For every PASS, open the named test, confirm its assertions cover the condition, confirm it ran and passed in the linked folder, and open each additional evidence item. After a code or test change, link a new run rather than reusing an old pass.
+
+Verified course plan date: 2026-11-03

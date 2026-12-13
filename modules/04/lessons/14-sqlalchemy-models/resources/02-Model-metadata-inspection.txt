@@ -1,0 +1,31 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 14: SQLAlchemy models
+Resource: Model metadata inspection
+Purpose: Checks relationship configuration and previews the PostgreSQL table definitions without executing schema changes.
+
+Create scripts/inspect_models.py with:
+
+from sqlalchemy import inspect
+from sqlalchemy.dialects import postgresql
+from sqlalchemy.schema import CreateTable
+
+from app.models import Base, Ticket
+
+
+ticket_mapper = inspect(Ticket)
+comments = ticket_mapper.relationships["comments"]
+
+print(
+    f"Ticket.comments -> {comments.mapper.class_.__name__}; "
+    f"back_populates={comments.back_populates}"
+)
+
+for table in Base.metadata.sorted_tables:
+    print(CreateTable(table).compile(dialect=postgresql.dialect()))
+    print()
+
+Run from the project root:
+
+python scripts/inspect_models.py
+
+
+Verified course plan date: 2026-11-03

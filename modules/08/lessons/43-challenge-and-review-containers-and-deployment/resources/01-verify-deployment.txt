@@ -1,0 +1,38 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 43: Challenge and review: Containers and deployment
+Resource: verify-deployment.txt
+Purpose: Record the documented request, dependency interruption, configuration correction, and observed results without inventing statuses or storing credentials.
+
+LOCAL DEPLOYMENT CHECK
+Tested image or version: [record the identifier actually deployed]
+Compose services and published API address: [record observed values]
+Documented operation and parameters: [copy from the running OpenAPI description]
+Expected successful status and response shape: [copy from the contract]
+Baseline request status and redacted body: [observed]
+Baseline /ready status and redacted body: [observed]
+
+Local simulation: stopped the db service with docker compose stop db.
+First /ready status and redacted body: [observed]
+First ticket request status and redacted body: [observed]
+First api container health, observed after probe timing: [observed]
+Relevant api log excerpt, with secrets removed: [observed]
+
+Configuration before: api healthcheck requests /health.
+Configuration after: api healthcheck requests /ready.
+Compose configuration validation: [record whether docker compose config --quiet completed successfully]
+Applied by recreating the api service: [record command and result]
+
+Repeat local simulation: stopped the db service again.
+Repeated /ready status and redacted body: [observed]
+Repeated ticket request status and redacted body: [observed]
+Repeated api container health, observed after probe timing: [observed]
+Restored db service: [record command and result]
+Restored /ready, container health, and ticket request: [observed]
+
+Training target, without interrupting its database:
+Target version: [observed]
+Documented ticket request and redacted response: [observed]
+Readiness response: [observed]
+
+Decision: [state which checks pass and name each remaining mismatch]. Never record a token, password, database URL, or unredacted sensitive log.
+
+Verified course plan date: 2026-11-03

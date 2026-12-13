@@ -1,0 +1,102 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 33: Dependency overrides
+Resource: dependency-override-demo.txt
+Purpose: Copy-ready recording substitute, scoped FastAPI dependency override, focused tests, and run command for the notification boundary demonstration.
+
+tests/fakes.py
+
+class RecordingNotificationPublisher:
+    def __init__(self) -> None:
+        self.ticket_created: list[dict[str, int | str]] = []
+
+    async def publish_ticket_created(
+        self, *, ticket_id: int, recipient: str
+    ) -> None:
+        self.ticket_created.append(
+            {"ticket_id": ticket_id, "recipient": recipient}
+        )
+
+
+Add to tests/conftest.py
+
+from collections.abc import Iterator
+
+import pytest
+from fastapi import FastAPI
+
+from app.dependencies import get_notification_publisher
+from tests.fakes import RecordingNotificationPublisher
+
+
+@pytest.fixture
+def notification_publisher(
+    app: FastAPI,
+) -> Iterator[RecordingNotificationPublisher]:
+    recorder = RecordingNotificationPublisher()
+    app.dependency_overrides[get_notification_publisher] = lambda: recorder
+    yield recorder
+    app.dependency_overrides.pop(get_notification_publisher, None)
+
+
+tests/test_ticket_notifications.py
+
+from fastapi.testclient import TestClient
+
+from tests.fakes import RecordingNotificationPublisher
+
+
+def test_create_ticket_publishes_one_notification(
+    client: TestClient,
+    requester_headers: dict[str, str],
+    notification_publisher: RecordingNotificationPublisher,
+) -> None:
+    response = client.post(
+        "/tickets",
+        headers=requester_headers,
+        json={
+            "title": "Printer offline",
+            "description": "Third-floor printer is unreachable.",
+        },
+    )
+
+    assert response.status_code == 201
+    ticket_id = response.json()["id"]
+    assert notification_publisher.ticket_created == [
+        {
+            "ticket_id": ticket_id,
+            "recipient": "requester@example.com",
+        }
+    ]
+
+
+def test_invalid_ticket_does_not_publish_notification(
+    client: TestClient,
+    requester_headers: dict[str, str],
+    notification_publisher: RecordingNotificationPublisher,
+) -> None:
+    assert notification_publisher.ticket_created == []
+
+    response = client.post(
+        "/tickets",
+        headers=requester_headers,
+        json={},
+    )
+
+    assert response.status_code == 422
+    assert notification_publisher.ticket_created == []
+
+
+Run from the project root
+
+uv run pytest tests/test_ticket_notifications.py -q
+
+Review checklist
+
+- The override key is get_notification_publisher without parentheses.
+- The override and TestClient use the same FastAPI app instance.
+- The recording method is async because the route awaits it.
+- The successful test asserts the complete recorded call list.
+- The invalid request records no notification attempt.
+- Cleanup removes only get_notification_publisher after each test.
+- The test does not claim that the production queue, worker, or provider ran.
+
+Verified course plan date: 2026-11-03

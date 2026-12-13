@@ -1,0 +1,18 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 29: Timeouts and retries
+Resource: External-call boundary checklist
+Purpose: A compact review sheet for notification providers and other external HTTP services.
+
+[ ] Configure explicit connect, read, write, and pool timeouts.
+[ ] Add a whole-attempt deadline when the complete awaited operation needs a wall-clock limit.
+[ ] Set a finite maximum number of attempts.
+[ ] List the exact response statuses that are temporary for this provider.
+[ ] Retry only the transport exceptions that may succeed on a later attempt.
+[ ] Stop immediately for request, credential, and permission failures unless a separate corrective action changes the request.
+[ ] Cap Retry-After and locally calculated delays to the service budget.
+[ ] Keep the same operation or idempotency identity across retries.
+[ ] Retain the resource identifier, operation identifier, provider, attempt number, maximum attempts, status code, error type, provider request identifier, retry decision, and elapsed time.
+[ ] Exclude authorization headers, tokens, secrets, full sensitive payloads, and customer message contents from failure context.
+[ ] Return or persist a final outcome when the attempt limit is reached.
+
+
+Verified course plan date: 2026-11-03

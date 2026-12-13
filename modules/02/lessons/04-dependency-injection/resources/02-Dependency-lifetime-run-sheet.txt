@@ -1,0 +1,13 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 4: Dependency injection
+Resource: Dependency lifetime run sheet
+Purpose: Run the example in a working FastAPI and SQLAlchemy environment and inspect its observable lifetimes.
+
+From the directory containing main.py:
+python -c "import fastapi; print(fastapi.__version__)"
+
+The explicit Depends scope in main.py needs FastAPI 0.121.0 or newer. With SQLAlchemy available in the same Python environment, start the application:
+python -m uvicorn main:app --reload
+
+Open http://127.0.0.1:8000/dependencies in a browser, then reload once. Compare the server terminal's startup line with the open-and-close lines for each request. Stop the server with Ctrl+C and inspect the shutdown line.
+
+Verified course plan date: 2026-11-03

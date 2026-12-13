@@ -1,0 +1,17 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 14: SQLAlchemy models
+Resource: Relational model review checklist
+Purpose: Provides a short review for future mapped entities and relationships.
+
+[ ] Every table has a primary key.
+[ ] Required columns explicitly disallow null values.
+[ ] Bounded strings have an intentional maximum length.
+[ ] Closed sets of values have a named check constraint.
+[ ] Blank text is rejected where blank text is not valid data.
+[ ] Every child row has a foreign key to its parent.
+[ ] Each important foreign key and check constraint has a descriptive name.
+[ ] Both ORM relationship directions use matching back_populates values.
+[ ] The database deletion policy is explicit.
+[ ] The ORM ownership and deletion behavior matches the database policy.
+[ ] Persistence models remain distinct from public request and response models.
+
+Verified course plan date: 2026-11-03

@@ -1,0 +1,39 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 7: Challenge and review: FastAPI foundations
+Resource: Stage 1 review run sheet
+Purpose: Provide the exact local commands, temporary probe code, and evidence-to-keep instructions.
+
+Use the existing main.py application with a POST /tickets route whose typed request model requires title and description. Adjust main:app or the route path if your existing skeleton uses different names; do not replace a working project.
+
+Terminal 1, from the project directory with its existing environment active:
+python -m uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1
+
+Terminal 2:
+python review_stage1.py input
+
+Add these temporary routes to main.py, with the imports alongside its existing imports:
+import asyncio
+import time
+
+@app.get("/probe/blocking")
+async def blocking_probe():
+    time.sleep(2)
+    return {"status": "ok"}
+
+@app.get("/probe/waiting")
+async def waiting_probe():
+    await asyncio.sleep(2)
+    return {"status": "ok"}
+
+Restart Terminal 1 without --reload, then run in Terminal 2:
+python review_stage1.py before
+
+Change only the blocking probe's function declaration to:
+def blocking_probe():
+
+Restart Terminal 1, then run:
+python review_stage1.py after
+python review_stage1.py input
+
+Keep stage1_input.json, stage1_before.json, and stage1_after.json. In stage1_reason.txt, write your observed comparison and why the model rejects the missing title and why the corrected blocking probe no longer sleeps on the event-loop thread. Record actual measured times, not example times. Remove both temporary probe routes when the review is complete.
+
+Verified course plan date: 2026-11-03

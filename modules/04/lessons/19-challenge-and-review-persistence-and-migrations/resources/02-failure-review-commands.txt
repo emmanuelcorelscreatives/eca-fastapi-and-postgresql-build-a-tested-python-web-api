@@ -1,0 +1,16 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 19: Challenge and review: Persistence and migrations
+Resource: failure-review-commands
+Purpose: Keep the two comparison runs and their real terminal output together.
+
+With DATABASE_URL already set to a disposable PostgreSQL database that permits CREATE SCHEMA, and the course's tested dependencies installed:
+
+python atomicity_review.py --mode broken
+python atomicity_review.py --mode fixed
+
+To retain actual output in a POSIX shell:
+python atomicity_review.py --mode broken > broken-review.txt 2>&1
+python atomicity_review.py --mode fixed > fixed-review.txt 2>&1
+
+The broken command is intentionally expected to fail its final state comparison. Keep the recorded seed, failure input, caught exception, and after-state; do not replace them with example output.
+
+Verified course plan date: 2026-11-03

@@ -1,0 +1,53 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 11: OpenAPI review
+Resource: OpenAPI review example
+Purpose: Small, fixed-data FastAPI application for inspecting three ticket operations and reproducing a missing documented 404 response.
+
+Save as review_example.py in the course Python environment.
+
+from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel
+
+app = FastAPI()
+
+
+class TicketIn(BaseModel):
+    title: str
+
+
+class TicketOut(BaseModel):
+    id: int
+    title: str
+
+
+TICKETS = {1: TicketOut(id=1, title="Printer jam")}
+
+
+@app.post("/tickets", response_model=TicketOut, status_code=201)
+def create_ticket(ticket: TicketIn):
+    # Fixed review example; this does not store a ticket.
+    return TicketOut(id=2, title=ticket.title)
+
+
+@app.get("/tickets", response_model=list[TicketOut])
+def list_tickets(limit: int = Query(default=10, ge=1, le=50)):
+    return list(TICKETS.values())[:limit]
+
+
+@app.get("/tickets/{ticket_id}", response_model=TicketOut)
+def read_ticket(ticket_id: int):
+    if ticket_id not in TICKETS:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    return TICKETS[ticket_id]
+
+After identifying the mismatch, add this model above TICKETS:
+
+class ErrorOut(BaseModel):
+    detail: str
+
+Then replace only the detail route decorator with:
+
+@app.get("/tickets/{ticket_id}", response_model=TicketOut, responses={404: {"model": ErrorOut, "description": "Ticket not found"}})
+
+Keep the detail handler unchanged.
+
+Verified course plan date: 2026-11-03

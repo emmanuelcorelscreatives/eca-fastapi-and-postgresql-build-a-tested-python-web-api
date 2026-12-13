@@ -1,0 +1,49 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 44: Failure scenarios
+Resource: Capstone failure observation sheet
+Purpose: Keep the database and worker experiments reproducible and their observed outcomes separate.
+
+Run only against the local training stack. Fill in observed values; do not prefill expected results.
+
+STACK
+Compose project or working directory: __________
+Application service name: __________
+Database service name: __________
+Worker service name: __________
+Readiness URL: __________
+Test ticket identifier for authorized read: __________
+
+CASE 1 — DATABASE UNAVAILABLE
+Healthy baseline time and readiness result: __________
+Healthy authorized ticket-read result: __________
+Interruption time, UTC: __________
+Input: docker compose stop "$DB_SERVICE"
+Database state afterward: __________
+Application state afterward: __________
+Readiness HTTP result or curl error and exit status: __________
+Authorized ticket-read result and time: __________
+Time-matched application log evidence: __________
+Evidence filenames: __________
+What these observations support: __________
+What they do not establish: __________
+
+RESET FOR AN INDEPENDENT SECOND TEST
+Input: docker compose start "$DB_SERVICE"
+Readiness and authorized ticket-read baseline restored? __________
+Worker running before interruption? __________
+
+CASE 2 — WORKER STOPPED
+Interruption time, UTC: __________
+Input: docker compose stop "$WORKER_SERVICE"
+Worker, database, and application states afterward: __________
+One test ticket-create request time: __________
+Actual create response and identifier, if supplied: __________
+Time-matched application log evidence: __________
+Worker's last log evidence: __________
+Queue record or state, only if directly observable: __________
+Evidence filenames: __________
+What these observations support: __________
+What they do not establish: __________
+
+Before sharing any captured response or log, remove credentials and sensitive ticket content. Keep the two cases labeled separately.
+
+Verified course plan date: 2026-11-03

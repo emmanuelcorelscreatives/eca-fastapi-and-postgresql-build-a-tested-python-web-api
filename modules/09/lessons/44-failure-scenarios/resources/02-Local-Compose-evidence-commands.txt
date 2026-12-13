@@ -1,0 +1,45 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 44: Failure scenarios
+Resource: Local Compose evidence commands
+Purpose: Provide the exact shell commands used to capture container state, readiness results, and time-bounded application logs.
+
+Run in the existing Compose project directory in a Bash-compatible terminal. Enter service names from your own output and the readiness URL already used for this service.
+
+docker compose config --services
+docker compose ps --all
+read -r -p 'Application service: ' API_SERVICE
+read -r -p 'Database service: ' DB_SERVICE
+read -r -p 'Worker service: ' WORKER_SERVICE
+read -r -p 'Readiness URL: ' READINESS_URL
+mkdir -p capstone-evidence
+
+# Healthy database-case baseline
+curl -sS -i --max-time 5 "$READINESS_URL" > capstone-evidence/db-before-http.txt 2>&1
+docker compose ps --all > capstone-evidence/db-before-state.txt
+
+# Database-unavailable case
+DB_STARTED=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+printf '%s\n' "$DB_STARTED" > capstone-evidence/db-started.txt
+docker compose stop "$DB_SERVICE"
+docker compose ps --all
+curl -sS -i --max-time 5 "$READINESS_URL" > capstone-evidence/db-after-http.txt 2>&1; printf 'curl exit: %s\n' "$?" | tee -a capstone-evidence/db-after-http.txt
+docker compose logs --timestamps --since "$DB_STARTED" "$API_SERVICE" > capstone-evidence/db-api-logs.txt
+docker compose ps --all > capstone-evidence/db-final-state.txt
+
+# Re-establish the healthy baseline before the separate worker case
+docker compose start "$DB_SERVICE"
+docker compose ps --all
+curl -sS -i --max-time 5 "$READINESS_URL"
+
+# Worker-stopped case
+WORKER_STARTED=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+printf '%s\n' "$WORKER_STARTED" > capstone-evidence/worker-started.txt
+docker compose stop "$WORKER_SERVICE"
+docker compose ps --all
+# Submit one test ticket through the project's existing authenticated API client.
+docker compose logs --timestamps --since "$WORKER_STARTED" "$API_SERVICE" > capstone-evidence/worker-api-logs.txt
+docker compose logs --timestamps "$WORKER_SERVICE" > capstone-evidence/worker-last-logs.txt
+docker compose ps --all > capstone-evidence/worker-final-state.txt
+
+Review saved logs for secrets before sharing them. The API-client responses and any queue observation must be recorded separately from these commands.
+
+Verified course plan date: 2026-11-03

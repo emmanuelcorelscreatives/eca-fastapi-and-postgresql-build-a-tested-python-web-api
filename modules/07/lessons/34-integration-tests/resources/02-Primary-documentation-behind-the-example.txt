@@ -1,0 +1,11 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 34: Integration tests
+Resource: Primary documentation behind the example
+Purpose: Record the API behavior used by the test example without placing research notes in the lesson narration.
+
+FastAPI documents synchronous pytest checks using TestClient. ([fastapi.tiangolo.com](https://fastapi.tiangolo.com/tutorial/testing/?utm_source=openai))
+FastAPI documents replacing a dependency through app.dependency_overrides. ([fastapi.tiangolo.com](https://fastapi.tiangolo.com//advanced/testing-dependencies/?utm_source=openai))
+Alembic documents reading the database revision and checking migration heads. ([alembic.sqlalchemy.org](https://alembic.sqlalchemy.org/en/latest/api/commands.html?highlight=stamp&utm_source=openai))
+SQLAlchemy documents that flushing occurs within a transaction, while commit makes its changes persistent. ([docs.sqlalchemy.org](https://docs.sqlalchemy.org/en/20/orm/session_basics.html?utm_source=openai))
+SQLAlchemy documents rollback of an active session transaction after failure. ([docs.sqlalchemy.org](https://docs.sqlalchemy.org/en/20/orm/session_basics.html?utm_source=openai))
+
+Verified course plan date: 2026-11-03

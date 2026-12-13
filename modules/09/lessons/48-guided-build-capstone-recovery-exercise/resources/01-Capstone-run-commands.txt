@@ -1,0 +1,24 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 48: Guided build: Capstone recovery exercise
+Resource: Capstone run commands
+Purpose: A command sequence for the demonstrated local container run, with separate baseline and recovery evidence.
+
+Preconditions: Run from the course project directory. The examples assume Compose services named api, db, worker, and migrate; a published API at localhost:8000; and a readiness route at /health/ready. Check these against your submitted project before running. Use the configured local Python environment and isolated test database for pytest. Do not run this interruption against a shared database.
+
+1. Identify the source: git rev-parse HEAD ; git status --short. Record the revision and resolve or explicitly account for source changes.
+2. Validate without printing resolved settings: docker compose config --quiet ; docker compose config --services.
+3. Start the dependency: docker compose up -d --wait --wait-timeout 120 db.
+4. Apply the controlled schema step: docker compose run --rm -T migrate alembic upgrade head. Stop if its exit status indicates failure.
+5. Start the application and worker: docker compose up -d --build --wait --wait-timeout 120 api worker.
+6. Inspect status and baseline readiness: docker compose ps ; curl -i http://localhost:8000/health/ready.
+7. Save the baseline suite result: python -m pytest -q --junitxml=delivery/evidence/tests.xml. Confirm the exit status and test summary.
+8. Use http://localhost:8000/docs with the approved test requester identity to create a ticket using the documented input fields, then retrieve that same ticket by its returned identifier. Capture no credential. Inspect worker evidence separately with docker compose logs --since 5m worker; retain only sanitized excerpts.
+9. Record the baseline readiness response again: curl -i http://localhost:8000/health/ready.
+10. Interrupt the local database: docker compose stop db.
+11. Observe and record the actual failure: curl -i http://localhost:8000/health/ready ; docker compose ps ; docker compose logs --since 5m api. An HTTP non-ready response and a connection failure are different observations.
+12. Restore the dependency: docker compose up -d --wait --wait-timeout 120 db.
+13. Repeat the checks: docker compose ps ; curl -i http://localhost:8000/health/ready. Retrieve the original ticket identifier through the documented authenticated operation.
+14. Retain a separate post-recovery test result: python -m pytest -q --junitxml=delivery/evidence/tests-after-recovery.xml.
+
+Record actual times, statuses, ticket identifier, actions, and evidence paths in delivery/report.md. Do not remove database volumes as part of this recovery exercise. If api requires an additional approved restart, record that command and its result.
+
+Verified course plan date: 2026-11-03

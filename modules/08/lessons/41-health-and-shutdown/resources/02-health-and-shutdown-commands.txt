@@ -1,0 +1,37 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 41: Health and shutdown
+Resource: health-and-shutdown-commands.txt
+Purpose: Provides a repeatable command sequence for the available, unavailable, recovered, and controlled-shutdown checks.
+
+# Terminal 1: start the existing PostgreSQL service
+docker compose up -d --wait db
+
+# Terminal 2: run one Uvicorn process without reload
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 10
+
+# Terminal 3: verify the available state
+curl -i http://127.0.0.1:8000/health/live
+curl -i http://127.0.0.1:8000/health/ready
+
+# Stop only PostgreSQL and confirm its state
+docker compose stop db
+docker compose ps --all db
+
+# Verify the dependency-failure state
+curl -i http://127.0.0.1:8000/health/live
+curl -i http://127.0.0.1:8000/health/ready
+
+# Restore PostgreSQL and verify recovery
+docker compose up -d --wait db
+curl -i http://127.0.0.1:8000/health/ready
+
+# In the Uvicorn terminal, press Ctrl+C once for controlled shutdown.
+
+# Windows PowerShell can use curl.exe explicitly:
+curl.exe -i http://127.0.0.1:8000/health/live
+curl.exe -i http://127.0.0.1:8000/health/ready
+
+# If the Windows Python launcher is used instead of python:
+py -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 10
+
+
+Verified course plan date: 2026-11-03

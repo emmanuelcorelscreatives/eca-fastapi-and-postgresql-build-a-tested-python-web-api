@@ -1,0 +1,41 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 26: Lightweight background tasks
+Resource: Lightweight background task practice
+Purpose: Reproduce the isolated demonstration and practice the acceptable-loss decision.
+
+Create lightweight_tasks_demo.py in an environment with FastAPI and Uvicorn installed.
+
+from time import sleep
+
+from fastapi import BackgroundTasks, FastAPI
+
+app = FastAPI()
+hints: dict[int, str] = {}
+
+
+def warm_hint(ticket_id: int) -> None:
+    sleep(3)
+    hints[ticket_id] = f"Ticket {ticket_id} quick hint"
+
+
+@app.post("/demo/tickets/{ticket_id}/warm")
+def request_hint(ticket_id: int, background_tasks: BackgroundTasks):
+    background_tasks.add_task(warm_hint, ticket_id)
+    return {"ticket_id": ticket_id, "hint_requested": True}
+
+
+@app.get("/demo/tickets/{ticket_id}/hint")
+def read_hint(ticket_id: int):
+    return {"ticket_id": ticket_id, "hint": hints.get(ticket_id)}
+
+Terminal 1:
+python -m uvicorn lightweight_tasks_demo:app --host 127.0.0.1 --port 8001
+
+Terminal 2:
+curl -X POST http://127.0.0.1:8001/demo/tickets/42/warm
+curl http://127.0.0.1:8001/demo/tickets/42/hint
+
+After more than three seconds from the POST, repeat the GET. Once the hint appears, stop the server normally and restart it with the same command. Repeat the GET. A restart creates a fresh in-memory dictionary; a normal shutdown is not a crash simulation. In Windows PowerShell, use curl.exe in place of curl if curl invokes a PowerShell alias.
+
+Classification practice: For each proposed task, ask whether the request can truthfully succeed before it completes, whether its loss is acceptable, and whether it is lightweight. Optional, recomputable display hint: suitable in this demonstration. Required ticket-received notification: loss is not acceptable. Permission check that determines whether ticket creation is allowed: must finish before a successful response. Long, resource-heavy computation: not suitable as a lightweight in-process task. BackgroundTasks does not by itself retain unfinished work across a process exit.
+
+Verified course plan date: 2026-11-03

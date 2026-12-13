@@ -1,0 +1,17 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 48: Guided build: Capstone recovery exercise
+Resource: Delivery index checklist
+Purpose: A practical completeness check for one reviewable project submission.
+
+File: delivery/MANIFEST.md
+
+[ ] Identify the exact application source revision and any included changes outside it.
+[ ] Point to the application, migration, test, container, and recorded dependency files in the submitted project.
+[ ] Point to delivery/OPERATIONS.md. Confirm it gives safe setting and secret setup, actual service names, startup and migration commands, readiness check, log location, recovery commands, and known limits. Do not include secret values.
+[ ] Point to delivery/DECISIONS.md. Record why the local database interruption and repeated original-ticket check were chosen; distinguish the decision from observed evidence.
+[ ] Point to delivery/report.md and confirm its scope identifies a local exercise or deployment observation correctly.
+[ ] Point to delivery/evidence/tests.xml and delivery/evidence/tests-after-recovery.xml only if those files were generated and checked.
+[ ] List the numbered stage evidence from the previous lesson. For each applicable acceptance condition, give the test name and the retained evidence path; mark gaps open.
+[ ] Confirm every listed file exists, every command matches the submitted Compose services, and no retained capture contains a credential, secret, or full database URL.
+[ ] Keep the baseline and post-recovery results distinct. Preserve the original ticket identifier and the observed failure response in the report rather than manufacturing a passing result.
+
+Verified course plan date: 2026-11-03

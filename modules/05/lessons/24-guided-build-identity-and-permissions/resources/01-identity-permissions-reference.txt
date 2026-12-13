@@ -1,0 +1,147 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 24: Guided build: Identity and permissions
+Resource: identity-permissions-reference
+Purpose: Concrete permission and route code to adapt to the established account, ticket, comment, authentication, schema, and database modules.
+
+This reference uses these existing project contracts: get_verified_subject returns a validated string matching Account.subject; get_session yields a request-scoped SQLAlchemy Session; Account has id, subject, role, is_active; Ticket has id, requester_id, agent_id, title, description, status; Comment has ticket_id, author_id, body; the named input and public output schemas already exist. Keep the project's established migrations, authentication implementation, and router registration.
+
+app/permissions.py
+from typing import Annotated
+from fastapi import Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from .auth import get_verified_subject
+from .db import get_session
+from .models import Account, Ticket
+
+
+def get_actor(
+    subject: Annotated[str, Depends(get_verified_subject)],
+    db: Annotated[Session, Depends(get_session)],
+) -> Account:
+    actor = db.scalar(select(Account).where(Account.subject == subject))
+    if actor is None or not actor.is_active or actor.role not in {
+        'requester', 'agent', 'administrator'
+    }:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Account unavailable')
+    return actor
+
+
+Actor = Annotated[Account, Depends(get_actor)]
+Db = Annotated[Session, Depends(get_session)]
+
+
+def require_role(actor: Account, *roles: str) -> None:
+    if actor.role not in roles:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Operation forbidden')
+
+
+def can_view(ticket: Ticket, actor: Account) -> bool:
+    return (
+        actor.role == 'administrator'
+        or (actor.role == 'requester' and ticket.requester_id == actor.id)
+        or (actor.role == 'agent' and ticket.agent_id == actor.id)
+    )
+
+
+def visible_ticket(ticket_id: int, actor: Account, db: Session) -> Ticket:
+    ticket = db.get(Ticket, ticket_id)
+    if ticket is None or not can_view(ticket, actor):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Ticket not found')
+    return ticket
+
+app/tickets.py
+from typing import Annotated, Literal
+from fastapi import APIRouter, HTTPException, Query, status
+from pydantic import BaseModel
+from sqlalchemy import select
+from .models import Account, Comment, Ticket
+from .permissions import Actor, Db, require_role, visible_ticket
+from .schemas import CommentCreate, CommentPublic, TicketCreate, TicketPublic
+
+router = APIRouter(prefix='/tickets', tags=['tickets'])
+
+
+class TicketStatusUpdate(BaseModel):
+    status: Literal['open', 'in_progress', 'resolved']
+
+
+class TicketAssign(BaseModel):
+    agent_id: int
+
+
+@router.post('', response_model=TicketPublic, status_code=status.HTTP_201_CREATED)
+def create_ticket(payload: TicketCreate, actor: Actor, db: Db):
+    require_role(actor, 'requester')
+    ticket = Ticket(
+        title=payload.title, description=payload.description,
+        requester_id=actor.id, agent_id=None, status='open',
+    )
+    db.add(ticket)
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+
+@router.get('', response_model=list[TicketPublic])
+def list_tickets(
+    actor: Actor, db: Db,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    statement = select(Ticket)
+    if actor.role == 'requester':
+        statement = statement.where(Ticket.requester_id == actor.id)
+    elif actor.role == 'agent':
+        statement = statement.where(Ticket.agent_id == actor.id)
+    statement = statement.order_by(Ticket.id).offset(offset).limit(limit)
+    return db.scalars(statement).all()
+
+
+@router.get('/{ticket_id}', response_model=TicketPublic)
+def read_ticket(ticket_id: int, actor: Actor, db: Db):
+    return visible_ticket(ticket_id, actor, db)
+
+
+@router.get('/{ticket_id}/comments', response_model=list[CommentPublic])
+def list_comments(ticket_id: int, actor: Actor, db: Db):
+    ticket = visible_ticket(ticket_id, actor, db)
+    return db.scalars(
+        select(Comment).where(Comment.ticket_id == ticket.id).order_by(Comment.id)
+    ).all()
+
+
+@router.post('/{ticket_id}/comments', response_model=CommentPublic,
+             status_code=status.HTTP_201_CREATED)
+def create_comment(ticket_id: int, payload: CommentCreate, actor: Actor, db: Db):
+    ticket = visible_ticket(ticket_id, actor, db)
+    comment = Comment(ticket_id=ticket.id, author_id=actor.id, body=payload.body)
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+    return comment
+
+
+@router.patch('/{ticket_id}/status', response_model=TicketPublic)
+def change_status(ticket_id: int, payload: TicketStatusUpdate, actor: Actor, db: Db):
+    require_role(actor, 'agent', 'administrator')
+    ticket = visible_ticket(ticket_id, actor, db)
+    ticket.status = payload.status
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+
+@router.patch('/{ticket_id}/assignee', response_model=TicketPublic)
+def assign_ticket(ticket_id: int, payload: TicketAssign, actor: Actor, db: Db):
+    require_role(actor, 'administrator')
+    ticket = visible_ticket(ticket_id, actor, db)
+    agent = db.get(Account, payload.agent_id)
+    if agent is None or not agent.is_active or agent.role != 'agent':
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            detail='Select an active agent')
+    ticket.agent_id = agent.id
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+Verified course plan date: 2026-11-03

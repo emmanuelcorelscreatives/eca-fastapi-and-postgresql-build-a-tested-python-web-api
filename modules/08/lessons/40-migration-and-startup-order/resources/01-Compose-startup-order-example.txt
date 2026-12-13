@@ -1,0 +1,55 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 40: Migration and startup order
+Resource: Compose startup-order example
+Purpose: Copyable local example of the database, migration job, and API dependency sequence.
+
+Save as compose.yaml alongside the existing Dockerfile, alembic.ini, application package, and migration files. Supply POSTGRES_PASSWORD and DATABASE_URL through the existing local runtime configuration. DATABASE_URL must use db as its hostname and the database driver installed in the application image.
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: tickets
+      POSTGRES_USER: ticket_app
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    build: .
+    environment:
+      DATABASE_URL: "${DATABASE_URL:?Set DATABASE_URL}"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: "${DATABASE_URL:?Set DATABASE_URL}"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db_data:
+
+From the directory containing compose.yaml, run:
+docker compose config --quiet
+docker compose up --build -d api
+docker compose ps --all
+docker compose logs migrate
+docker compose logs api
+
+Use the course project's actual import path in place of app.main:app if its application module differs. For a new release, rerun the migration job with the new image before starting the new API version; a previously completed job does not establish that a newly added revision has run.
+
+Verified course plan date: 2026-11-03

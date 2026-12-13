@@ -1,0 +1,72 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 46: Handover
+Resource: OPERATIONS.md handover starter
+Purpose: A fillable start-here and operating guide for the ticket service; replace project-specific fields before sharing.
+
+# Start here
+Service: Ticket API
+Environment covered: local Docker Compose
+Run commands from: the directory containing compose.yaml
+Primary owner and contact: [team; approved contact route]
+Alternate contact: [team; approved contact route]
+Training deployment procedure: [repository path, if separate]
+
+Use the actual service names returned by `docker compose config --services`. The commands below illustrate services named `api`, `db`, and `worker`; replace those names if the project differs.
+
+## Settings and access
+For every required application, database, and worker setting, record: exact setting name; purpose; service that needs it; approved source; access-granting owner; and delivery method. Obtain confidential values through the approved secret process. Do not put working credentials in this document, `.env.example`, issue reports, or command transcripts. If a local `.env` is used, keep it out of Git and the Docker build context. A local `.env` file is not automatically passed into a container unless the Compose configuration explicitly passes or uses the relevant setting.
+
+Settings register:
+| Exact setting name | Used by | Purpose | Approved source | Access owner | Delivery method |
+| --- | --- | --- | --- | --- | --- |
+| [copy from application configuration] | [service] | [purpose] | [approved location, not value] | [contact] | [documented method] |
+
+Local secret-file checks: inspect `.gitignore` and `.dockerignore` for `.env`; run `git check-ignore .env` to check Git's ignore behavior. If a secret file is already tracked, follow the project's credential-rotation and repository-cleanup procedure.
+
+## Start and check
+1. Obtain approved settings and confirm the correct environment.
+2. Validate without printing resolved values: `docker compose config --quiet`.
+3. Start the local services: `docker compose up -d`.
+4. Include stopped containers in the status view: `docker compose ps --all`.
+5. Readiness address and what it checks: [actual address and expected behavior].
+6. Non-destructive API check and expected behavior: [existing approved check].
+7. If a check fails, record the environment and time, inspect the relevant logs, and contact the primary owner.
+
+Container status alone does not establish database-dependent readiness or completed worker deliveries.
+
+## Controlled database change
+Change authorizer: [contact]
+Release and schema-compatibility procedure: [repository path]
+Restore procedure and authorized operator: [repository path; contact]
+Inspect the recorded revision: `docker compose run --rm api alembic current`.
+After the approved compatibility and database-availability checks, the documented upgrade command is: `docker compose run --rm api alembic upgrade head`.
+Do not treat the upgrade command as a general troubleshooting retry.
+
+## Logs and investigation
+Local Compose logs:
+- API: `docker compose logs --tail=100 --timestamps api`
+- Worker: `docker compose logs --tail=100 --timestamps worker`
+- Database: `docker compose logs --tail=100 --timestamps db`
+- Follow API output: `docker compose logs --follow api` (Control-C ends the view).
+
+Training deployment log destination and access route: [actual destination; access owner]
+Record environment, approximate time, affected service, request identifier when available, and the observed error. Do not attach credentials, tokens, or complete customer payloads to shared notes.
+Worker interruption follow-up procedure and tools owner: [repository path; contact]
+Database outage escalation contact: [contact]
+
+## Routine upkeep
+| Check | Owner | Cadence | Procedure location |
+| --- | --- | --- | --- |
+| Review failed-service reports | [contact] | [cadence] | [path] |
+| Confirm intended release | [contact] | [cadence] | [path] |
+| Review database capacity and backup process | [contact] | [cadence] | [path] |
+| Maintain provider-credential access | [contact] | [cadence] | [path] |
+
+## Known limits and open issues
+| Behavior | Trigger and impact | Safe workaround or escalation | Owner | Next action |
+| --- | --- | --- | --- | --- |
+| Local Compose operation | Local operating route; not an automatic failover plan | Escalate an unavailable host to [contact] | [contact] | [next action] |
+| [project-specific issue or undecided operating limit] | [when and impact] | [safe action or escalation] | [contact] | [next action and due date] |
+
+Before sharing: replace all brackets with the project's actual information; confirm commands against its Compose configuration; check the document and companion example files for confidential values.
+
+Verified course plan date: 2026-11-03

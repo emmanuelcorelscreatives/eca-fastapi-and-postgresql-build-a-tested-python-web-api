@@ -1,0 +1,51 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 42: Guided build: Containers and deployment
+Resource: compose.yaml
+Purpose: Compose definition for the existing ticket application image, PostgreSQL, and a separate migration job.
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tickets
+      POSTGRES_DB: tickets
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - ticket-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tickets", "-d", "tickets"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  api:
+    image: ticket-api:course
+    build: .
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+
+  migrate:
+    image: ticket-api:course
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: [maintenance]
+
+volumes:
+  ticket-data:
+
+The existing Dockerfile must include app/main.py, alembic.ini, migrations, and the installed Uvicorn and Alembic commands. Keep its previously established non-root user. Add these lines to .dockerignore so private environment files are not sent in the build context:
+.env
+*.env
+
+
+Verified course plan date: 2026-11-03

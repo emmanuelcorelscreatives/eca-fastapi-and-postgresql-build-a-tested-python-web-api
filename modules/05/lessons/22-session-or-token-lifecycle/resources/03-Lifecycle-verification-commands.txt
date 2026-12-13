@@ -1,0 +1,11 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 22: Session or token lifecycle
+Resource: Lifecycle verification commands
+Purpose: Runs the focused lifecycle probe from the project root with the project’s recorded Python environment.
+
+python scripts/check_token_lifecycle.py
+
+# Windows installations that use the Python launcher:
+py scripts/check_token_lifecycle.py
+
+
+Verified course plan date: 2026-11-03

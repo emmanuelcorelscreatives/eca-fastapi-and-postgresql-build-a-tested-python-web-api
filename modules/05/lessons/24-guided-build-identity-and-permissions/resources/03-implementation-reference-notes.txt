@@ -1,0 +1,7 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 24: Guided build: Identity and permissions
+Resource: implementation-reference-notes
+Purpose: Technical reference for adapting the example to the established project.
+
+FastAPI resolves declared dependencies before calling a route and reuses a common dependency's value within a request by default. ([fastapi.tiangolo.com](https://fastapi.tiangolo.com//tutorial/dependencies/?utm_source=openai)) SQLAlchemy's Session.get loads an entity by primary key, while select and Session.scalars support the filtered list queries used here. ([docs.sqlalchemy.org](https://docs.sqlalchemy.org/en/20/orm/session_basics.html?utm_source=openai)) FastAPI's response_model defines and filters returned fields. ([fastapi.tiangolo.com](https://fastapi.tiangolo.com/tutorial/response-model/?utm_source=openai)) FastAPI's HTTPException carries the deliberate client error response; its status constants include forbidden and not found. ([fastapi.tiangolo.com](https://fastapi.tiangolo.com/tutorial/handling-errors/?h=+exce&utm_source=openai)) An APIRouter is included in the application through app.include_router; preserve the project's existing registration rather than registering this router twice. ([fastapi.tiangolo.com](https://fastapi.tiangolo.com/tutorial/bigger-applications/?utm_source=openai))
+
+Verified course plan date: 2026-11-03

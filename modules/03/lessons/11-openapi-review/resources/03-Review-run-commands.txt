@@ -1,0 +1,15 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 11: OpenAPI review
+Resource: Review run commands
+Purpose: Run the example, inspect its generated description, and compare it with the checks.
+
+In the directory containing review_example.py and test_openapi_review.py, using the previously prepared Python environment:
+
+python -m uvicorn review_example:app --reload
+
+Open http://127.0.0.1:8000/docs and http://127.0.0.1:8000/openapi.json in a browser. In another terminal in the same directory, run:
+
+python -m pytest -q test_openapi_review.py
+
+Add the ErrorOut model and replace the one decorator as shown in the example resource. Save the file, rerun the same test command, and refresh the documentation page.
+
+Verified course plan date: 2026-11-03

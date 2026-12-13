@@ -1,0 +1,35 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 48: Guided build: Capstone recovery exercise
+Resource: Failure-and-recovery report worksheet
+Purpose: A fill-in report that keeps expected behavior, observations, and evidence distinct.
+
+File: delivery/report.md
+
+Scope of observation: [local container exercise OR training deployment observation; identify which]
+Source revision: [git revision]
+Source changes outside revision: [none OR exact description and inclusion method]
+Environment and service names: [observed values; no secrets]
+Migration command and result: [command, time, exit status, evidence path]
+Baseline test result: [exit status, summary, delivery/evidence/tests.xml]
+Baseline API readiness: [time, HTTP status or connection result]
+Primary workflow: [requester role; documented operation; observed create status; returned ticket identifier; detail status and public-field check]
+Worker observation: [observed state and sanitized evidence path; do not infer delivery from ticket creation]
+
+Failure action: [command and time]
+Expected failure behavior: [course readiness condition]
+Observed failure behavior: [HTTP status and body summary OR connection failure; time]
+Failure diagnostics: [container status; sanitized log excerpt path; correlation reference if present]
+Difference from expectation: [none OR specific difference and unresolved condition]
+
+Recovery actions, in order: [command, time, observed result for each]
+Repeated readiness check: [time, HTTP status or connection result]
+Original ticket detail check: [same identifier, time, status, field comparison]
+Post-recovery tests: [exit status, summary, delivery/evidence/tests-after-recovery.xml]
+Worker state after recovery: [observed value and evidence path]
+Measured non-ready interval: [start and end observations, or state why an interval cannot be calculated]
+Outcome per acceptance condition: [condition; pass, fail, or open; supporting test and evidence path]
+Remaining limits: [what these observations do not establish]
+Prepared by and date: [name and date]
+
+Complete every observation from the run. Leave an unmet condition open rather than replacing its result with the expected value.
+
+Verified course plan date: 2026-11-03

@@ -1,0 +1,85 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 39: Runtime configuration
+Resource: Runtime configuration practice files
+Purpose: A disposable, local configuration probe and complete file contents for following the demonstration. ([docs.docker.com](https://docs.docker.com/compose/how-tos/use-secrets?utm_source=openai))
+
+Create these files in one working directory. This probe constructs a URL but deliberately does not connect to a database.
+
+compose.yaml
+services:
+  api:
+    image: python:3.12-slim
+    environment:
+      APP_ENV: ${APP_ENV:?set APP_ENV in an env file}
+      DATABASE_HOST: ${DATABASE_HOST:-db}
+      DATABASE_NAME: tickets
+      DATABASE_USER: ticket_app
+      DATABASE_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - ./config_probe.py:/config_probe.py:ro
+    working_dir: /
+    command: ["python", "config_probe.py"]
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: tickets
+      POSTGRES_USER: ticket_app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - db_data:/var/lib/postgresql/data
+secrets:
+  db_password:
+    file: ./local-secrets/db_password
+volumes:
+  db_data:
+
+config_probe.py
+import os
+from pathlib import Path
+from urllib.parse import quote
+
+environment = os.environ["APP_ENV"]
+host = os.environ["DATABASE_HOST"]
+user = os.environ["DATABASE_USER"]
+name = os.environ["DATABASE_NAME"]
+secret_path = Path(os.environ["DATABASE_PASSWORD_FILE"])
+password = secret_path.read_text(encoding="utf-8")
+if not password:
+    raise ValueError("missing database password")
+
+database_url = (
+    f"postgresql+psycopg://{quote(user, safe='')}:"
+    f"{quote(password, safe='')}@{host}:5432/{quote(name, safe='')}"
+)
+print(
+    f"environment={environment}; host={host}; secret_read=yes; "
+    f"database_url=constructed (not printed)"
+)
+
+local.env
+APP_ENV=local
+DATABASE_HOST=db
+
+training.env.example
+APP_ENV=training
+DATABASE_HOST=replace-with-target-db-host
+
+.gitignore
+local.env
+training.env
+local-secrets/
+
+.dockerignore
+local.env
+training.env
+local-secrets/
+
+local-secrets/db_password
+local-demo-only
+
+Save the practice password as one line without a trailing newline. Never substitute a live credential into these shared example files. A real training run needs its own approved secret source and an actual reachable database host. URL encoding is necessary when constructing a URL string containing credentials with special characters. ([docs.sqlalchemy.org](https://docs.sqlalchemy.org/en/21/core/engines.html?highlight=database&utm_source=openai))
+
+Verified course plan date: 2026-11-03

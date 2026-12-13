@@ -1,0 +1,99 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 22: Session or token lifecycle
+Resource: Authentication lifecycle implementation
+Purpose: A complete reference implementation for explicit missing, expired, and invalid bearer-token rejection in the course project.
+
+# app/auth.py
+from typing import Annotated, Literal
+
+import jwt
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
+from pydantic import BaseModel, ValidationError
+
+from app.config import Settings, get_settings
+
+
+class TokenClaims(BaseModel):
+    sub: str
+    role: Literal['requester', 'agent', 'administrator']
+    iss: str
+    aud: str | list[str]
+    iat: int
+    exp: int
+
+
+class AuthenticatedUser(BaseModel):
+    subject: str
+    role: Literal['requester', 'agent', 'administrator']
+
+
+bearer = HTTPBearer(auto_error=False)
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+CredentialsDep = Annotated[
+    HTTPAuthorizationCredentials | None,
+    Depends(bearer),
+]
+
+
+def authentication_error(
+    code: str,
+    message: str,
+    *,
+    missing: bool = False,
+) -> HTTPException:
+    challenge = 'Bearer' if missing else 'Bearer error="invalid_token"'
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail={'code': code, 'message': message},
+        headers={'WWW-Authenticate': challenge},
+    )
+
+
+def decode_access_token(token: str, settings: Settings) -> TokenClaims:
+    try:
+        payload = jwt.decode(
+            token,
+            settings.auth_secret,
+            algorithms=['HS256'],
+            issuer=settings.auth_issuer,
+            audience=settings.auth_audience,
+            options={
+                'require': ['exp', 'iat', 'iss', 'aud', 'sub', 'role'],
+            },
+        )
+        return TokenClaims.model_validate(payload)
+    except ExpiredSignatureError as exc:
+        raise authentication_error(
+            'token_expired',
+            'The access token has expired.',
+        ) from exc
+    except (InvalidTokenError, ValidationError) as exc:
+        raise authentication_error(
+            'invalid_token',
+            'The access token is invalid.',
+        ) from exc
+
+
+def get_current_user(
+    credentials: CredentialsDep,
+    settings: SettingsDep,
+) -> AuthenticatedUser:
+    if credentials is None:
+        raise authentication_error(
+            'not_authenticated',
+            'Bearer credentials are required.',
+            missing=True,
+        )
+
+    claims = decode_access_token(credentials.credentials, settings)
+    return AuthenticatedUser(
+        subject=claims.sub,
+        role=claims.role,
+    )
+
+
+CurrentUserDep = Annotated[AuthenticatedUser, Depends(get_current_user)]
+
+
+Verified course plan date: 2026-11-03

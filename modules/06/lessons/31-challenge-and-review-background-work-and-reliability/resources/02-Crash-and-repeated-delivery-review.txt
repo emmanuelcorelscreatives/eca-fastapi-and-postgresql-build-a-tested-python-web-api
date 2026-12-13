@@ -1,0 +1,26 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 31: Challenge and review: Background work and reliability
+Resource: Crash and repeated-delivery review
+Purpose: Compare observed states with the intended effect and record the design boundary.
+
+Event ID: ____________________
+Intended recipient and effect: ____________________
+Worker mechanism used in the course build: ____________________
+When does work become eligible for another attempt? ____________________
+When is it acknowledged as complete? ____________________
+
+Checkpoint                         Expected status / effects       Observed status / effects
+After interrupted claim            pending / 0                     ____________________
+After first committed effect       pending / 1                     ____________________
+After unprotected replay           pending / 2                     ____________________
+After corrected first effect       pending / 1                     ____________________
+After corrected replay             pending / 1                     ____________________
+After acknowledgement              delivered / 1                   ____________________
+After extra replay                 delivered / 1                   ____________________
+
+First checkpoint that differs, if any: ____________________
+What changes when the same event ID is retried? ____________________
+What is protected by the unique constraint? ____________________
+What remains uncertain if an external provider accepts a send before its response is recorded? ____________________
+Evidence retained: event ID, interruption point, executed statements, and actual query outputs. A replay-safe database effect is not, by itself, proof of exactly one external send. Worker acknowledgement and redelivery behavior must be checked for the worker and broker actually used. ([docs.celeryq.dev](https://docs.celeryq.dev/en/stable/userguide/tasks.html?highlight=exceptions&utm_source=openai))
+
+Verified course plan date: 2026-11-03

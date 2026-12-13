@@ -1,0 +1,205 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 30: Guided build: Background work and reliability
+Resource: Ticket notification integration reference
+Purpose: Copyable reference for connecting the existing authenticated ticket-create route to a PostgreSQL outbox and an in-app notification worker.
+
+Integration assumptions: the existing project has SQLAlchemy 2.x, PostgreSQL, Alembic, an app.models Base and Ticket, an app.db SessionLocal, an authenticated requester dependency, and ticket input/output schemas. This reference uses integer Ticket.id and requester.id values; use your existing primary-key type throughout if different. Import the new models wherever Alembic loads Base.metadata. Keep the existing ticket response schema and authentication checks. The shown route body replaces, rather than runs alongside, the previous create-ticket implementation.
+
+1. Add to app/models.py (alongside the existing Base and Ticket):
+
+from datetime import datetime
+from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+class IdempotencyRecord(Base):
+    __tablename__ = 'idempotency_records'
+    __table_args__ = (UniqueConstraint('requester_id', 'key', name='uq_requester_key'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    requester_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    key: Mapped[str] = mapped_column(String(128), nullable=False)
+    request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    ticket_id: Mapped[int | None] = mapped_column(ForeignKey('tickets.id'), nullable=True)
+
+class OutboxEvent(Base):
+    __tablename__ = 'outbox_events'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey('tickets.id'), nullable=False)
+    requester_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+class InboxNotification(Base):
+    __tablename__ = 'inbox_notifications'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[str] = mapped_column(String(36), unique=True, nullable=False)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey('tickets.id'), nullable=False)
+    requester_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    body: Mapped[str] = mapped_column(String(200), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+2. Run alembic revision -m "ticket notification outbox". In its generated revision, retain Alembic's real revision and down_revision values, and use these functions. The example assumes the existing table is named tickets and its id column is INTEGER:
+
+from alembic import op
+import sqlalchemy as sa
+
+def upgrade():
+    op.create_table('idempotency_records',
+        sa.Column('id', sa.Integer(), primary_key=True),
+        sa.Column('requester_id', sa.Integer(), nullable=False),
+        sa.Column('key', sa.String(128), nullable=False),
+        sa.Column('request_hash', sa.String(64), nullable=False),
+        sa.Column('ticket_id', sa.Integer(), sa.ForeignKey('tickets.id'), nullable=True),
+        sa.UniqueConstraint('requester_id', 'key', name='uq_requester_key'))
+    op.create_table('outbox_events',
+        sa.Column('id', sa.String(36), primary_key=True),
+        sa.Column('ticket_id', sa.Integer(), sa.ForeignKey('tickets.id'), nullable=False),
+        sa.Column('requester_id', sa.Integer(), nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column('delivered_at', sa.DateTime(timezone=True), nullable=True))
+    op.create_table('inbox_notifications',
+        sa.Column('id', sa.Integer(), primary_key=True),
+        sa.Column('event_id', sa.String(36), nullable=False, unique=True),
+        sa.Column('ticket_id', sa.Integer(), sa.ForeignKey('tickets.id'), nullable=False),
+        sa.Column('requester_id', sa.Integer(), nullable=False),
+        sa.Column('body', sa.String(200), nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False))
+
+def downgrade():
+    op.drop_table('inbox_notifications')
+    op.drop_table('outbox_events')
+    op.drop_table('idempotency_records')
+
+Apply with: alembic upgrade head
+
+3. Replace the existing create-ticket implementation with this transaction pattern in app/routers/tickets.py. Keep the project's existing router registration, TicketCreate, TicketPublic, get_current_requester, get_db, and Ticket imports. Here get_db yields a Session that has not already begun a transaction; the route owns this write transaction. TicketPublic must support model_validate(..., from_attributes=True), or use the project's equivalent existing output mapping. Adjust Ticket(...) to include the other required fields in your existing ticket model:
+
+import hashlib
+import json
+from typing import Annotated
+from uuid import uuid4
+from fastapi import Depends, Header, HTTPException
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+from app.models import IdempotencyRecord, OutboxEvent, Ticket
+
+@router.post('/tickets', response_model=TicketPublic)
+def create_ticket(
+    payload: TicketCreate,
+    key: Annotated[str, Header(alias='Idempotency-Key', min_length=1, max_length=128)],
+    requester=Depends(get_current_requester),
+    session: Session = Depends(get_db),
+):
+    if not key.strip():
+        raise HTTPException(status_code=400, detail='Blank idempotency key')
+    canonical = json.dumps(payload.model_dump(mode='json'), sort_keys=True, separators=(',', ':'))
+    digest = hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+    with session.begin():
+        stmt = (insert(IdempotencyRecord)
+            .values(requester_id=requester.id, key=key, request_hash=digest)
+            .on_conflict_do_nothing(index_elements=['requester_id', 'key'])
+            .returning(IdempotencyRecord.id))
+        reserved_id = session.scalar(stmt)
+        if reserved_id is None:
+            record = session.scalar(select(IdempotencyRecord).where(
+                IdempotencyRecord.requester_id == requester.id,
+                IdempotencyRecord.key == key))
+            if record is None:
+                raise RuntimeError('Idempotency record unavailable after conflict')
+            if record.request_hash != digest:
+                raise HTTPException(status_code=409, detail='Idempotency key used for different input')
+            ticket = session.get(Ticket, record.ticket_id)
+            if ticket is None:
+                raise RuntimeError('Idempotency record refers to a missing ticket')
+            result = TicketPublic.model_validate(ticket, from_attributes=True)
+            status = 200
+        else:
+            record = session.get(IdempotencyRecord, reserved_id)
+            ticket = Ticket(title=payload.title, requester_id=requester.id)
+            session.add(ticket)
+            session.flush()
+            session.add(OutboxEvent(
+                id=str(uuid4()), ticket_id=ticket.id, requester_id=requester.id))
+            record.ticket_id = ticket.id
+            result = TicketPublic.model_validate(ticket, from_attributes=True)
+            status = 201
+    from fastapi.responses import JSONResponse
+    return JSONResponse(status_code=status, content=result.model_dump(mode='json'))
+
+If the existing route already has a different path prefix, use its existing final URL instead of registering a second /tickets endpoint. If the existing session dependency starts a transaction before this route executes, move the transaction ownership to that established unit-of-work boundary rather than nesting session.begin(). The same rule remains: reservation, ticket, and outbox insert must commit together.
+
+4. app/worker.py — one database transaction per attempted inbox delivery:
+
+import argparse
+import time
+from datetime import datetime, timezone
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from app.db import SessionLocal
+from app.models import InboxNotification, OutboxEvent
+
+def deliver_once() -> bool:
+    with SessionLocal() as session, session.begin():
+        event = session.scalar(
+            select(OutboxEvent)
+            .where(OutboxEvent.delivered_at.is_(None))
+            .order_by(OutboxEvent.created_at, OutboxEvent.id)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+        )
+        if event is None:
+            return False
+        session.execute(
+            insert(InboxNotification)
+            .values(event_id=event.id, ticket_id=event.ticket_id,
+                    requester_id=event.requester_id,
+                    body=f'Ticket {event.ticket_id} was created.')
+            .on_conflict_do_nothing(index_elements=['event_id'])
+        )
+        event.delivered_at = datetime.now(timezone.utc)
+    return True
+
+def main():
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--once', action='store_true')
+    mode.add_argument('--loop', action='store_true')
+    args = parser.parse_args()
+    if args.once:
+        print(f'processed={int(deliver_once())}')
+        return
+    while True:
+        if not deliver_once():
+            time.sleep(1)
+
+if __name__ == '__main__':
+    main()
+
+5. app/inspect_workflow.py — a read-only local trace; run with credentials for the same database as the API and worker:
+
+from sqlalchemy import select
+from app.db import SessionLocal
+from app.models import IdempotencyRecord, InboxNotification, OutboxEvent
+
+with SessionLocal() as session:
+    for row in session.scalars(select(IdempotencyRecord).order_by(IdempotencyRecord.id)):
+        print('idempotency_records', row.requester_id, row.key, row.ticket_id)
+    for row in session.scalars(select(OutboxEvent).order_by(OutboxEvent.created_at, OutboxEvent.id)):
+        print('outbox_events', row.id, row.ticket_id, row.delivered_at)
+    for row in session.scalars(select(InboxNotification).order_by(InboxNotification.id)):
+        print('inbox_notifications', row.event_id, row.ticket_id, row.requester_id)
+
+6. Local command sequence. Set TOKEN to an actual requester credential using your project's existing authentication flow; do not paste a real token into a committed file. Start the already configured API with uvicorn app.main:app --reload. In another shell:
+
+KEY="$(python -c 'import uuid; print(uuid.uuid4())')"
+curl -i -X POST "http://127.0.0.1:8000/tickets" -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $KEY" -H "Content-Type: application/json" --data '{"title":"Printer offline"}'
+python -m app.inspect_workflow
+curl -i -X POST "http://127.0.0.1:8000/tickets" -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $KEY" -H "Content-Type: application/json" --data '{"title":"Printer offline"}'
+curl -i -X POST "http://127.0.0.1:8000/tickets" -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $KEY" -H "Content-Type: application/json" --data '{"title":"Scanner offline"}'
+python -m app.worker --once
+python -m app.inspect_workflow
+
+Inspect the actual responses and database rows. For a successful first creation, expect 201; for the same requester, key, and payload, expect 200 with the original ticket ID; for changed payload under that key, expect 409. Before the worker attempt, the new outbox event should be pending. After a successful attempt, its delivered_at should be set and its event_id should appear in exactly one inbox row. Manual --once execution is a local workflow demonstration, not evidence of a deployed worker.
+
+Documentation grounding for the implementation: SQLAlchemy documents transaction context managers and rollback behavior ([docs.sqlalchemy.org](https://docs.sqlalchemy.org/en/20/orm/session_basics.html?utm_source=openai)), PostgreSQL and SQLAlchemy document conflict-aware inserts and returning rows ([postgresql.org](https://www.postgresql.org/docs/18/sql-insert.html?utm_source=openai)), PostgreSQL documents skip-locked selection for queue-like tables ([postgresql.org](https://www.postgresql.org/docs/current/sql-select.html?utm_source=openai)), and Alembic documents revision and upgrade commands ([alembic.sqlalchemy.org](https://alembic.sqlalchemy.org/en/latest/tutorial.html?highlight=alembic_version&utm_source=openai)).
+
+Verified course plan date: 2026-11-03

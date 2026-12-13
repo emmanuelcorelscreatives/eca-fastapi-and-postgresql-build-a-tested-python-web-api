@@ -1,0 +1,17 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 38: Container packaging
+Resource: Build and package checks
+Purpose: Repeatable commands for checking the image rather than assuming the build result.
+
+Run from the project root in a POSIX-style shell. Replace example paths if your tested project uses a different layout.
+
+ls -ld app alembic && ls -l app/main.py alembic.ini requirements.txt
+docker build -t ticket-api:lesson38 .
+docker image inspect --format '{{.Config.User}} {{json .Config.Cmd}}' ticket-api:lesson38
+docker run --rm --entrypoint id ticket-api:lesson38
+docker run --rm --entrypoint python ticket-api:lesson38 -c 'from pathlib import Path; p = Path("/app"); assert (p/"app/main.py").is_file(); assert (p/"alembic.ini").is_file(); assert (p/"alembic/versions").is_dir(); assert not (p/"tests").exists(); print("Package files OK")'
+docker run --rm --entrypoint python ticket-api:lesson38 -c 'import fastapi, sqlalchemy, alembic, uvicorn; print("Runtime imports OK")'
+docker image ls ticket-api:lesson38
+
+Passing checks require a successful build, the named non-root default user, accessible application and migration files, and successful imports. Overriding the command for a disposable check does not require starting the API server. ([docs.docker.com](https://docs.docker.com/engine/containers/run/?utm_source=openai)) Docker image inspection exposes the stored configuration used in the first check. ([docs.docker.com](https://docs.docker.com/reference/cli/docker/inspect/?utm_source=openai))
+
+Verified course plan date: 2026-11-03

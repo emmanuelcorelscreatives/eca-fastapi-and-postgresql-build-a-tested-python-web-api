@@ -1,0 +1,39 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 37: Challenge and review: Testing and diagnostics
+Resource: testing-diagnostics-regression-gate
+Purpose: Defines the evidence required before the tested API is ready to move into packaging.
+
+TESTING AND DIAGNOSTICS REGRESSION GATE
+
+Schema regression
+[ ] The baseline schema test passes before the mutation.
+[ ] Only the migration’s requester_id nullability is changed.
+[ ] The unchanged schema test fails.
+[ ] The failure identifies requester_id nullability rather than setup, import, or connection failure.
+[ ] Pytest returns exit status 1 for the detected test failure.
+[ ] The mutation is retained in schema-regression.patch.
+[ ] The failing result is retained in schema-regression-failing.xml and schema-regression-failing.txt.
+[ ] The migration is restored.
+[ ] The same schema test passes after restoration.
+[ ] The passing result is retained separately.
+
+Access-control regression
+[ ] The schema mutation has been restored before the access mutation begins.
+[ ] Only the requester ownership decision is broadened.
+[ ] The test and seeded identities remain unchanged.
+[ ] The unchanged ownership test fails.
+[ ] The failure compares the unauthorized response with the expected denial status.
+[ ] Pytest returns exit status 1 for the detected test failure.
+[ ] The mutation is retained in access-regression.patch.
+[ ] The failing result is retained in access-regression-failing.xml and access-regression-failing.txt.
+[ ] The permission implementation is restored.
+[ ] The same ownership test passes after restoration.
+
+Final recovery
+[ ] Both focused tests pass together after correction.
+[ ] The complete test suite passes.
+[ ] git diff --exit-code reports no remaining change in the two mutated source files.
+[ ] The evidence directory contains the mutation patches and separate failing and passing reports.
+[ ] No test assertion was changed to manufacture a failure.
+[ ] Each failure was caused by the intended regression and not by a broken test environment.
+
+Verified course plan date: 2026-11-03

@@ -1,0 +1,24 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 28: Idempotency
+Resource: idempotency-boundary-checklist
+Purpose: Review an idempotent request or worker design before accepting it.
+
+IDEMPOTENCY REVIEW
+
+[ ] One stable key represents one intended operation.
+[ ] A genuinely new operation receives a new key.
+[ ] The caller preserves the same key when repeating the same operation.
+[ ] The key is scoped to the relevant requester, account, or resource boundary.
+[ ] Accepted input is canonicalized before its fingerprint is calculated.
+[ ] Reusing a key with changed input produces an explicit conflict.
+[ ] A database unique constraint or equivalent durable mechanism enforces ownership of the key.
+[ ] The implementation does not rely on check-then-insert logic.
+[ ] Concurrent requests return one durable result rather than creating duplicate rows.
+[ ] The original result can be returned for a matching repeated request.
+[ ] A stable notification or job identifier survives queue redelivery.
+[ ] The stable delivery key reaches the boundary that creates the observable effect.
+[ ] The effect boundary rejects or safely replays a duplicate delivery key.
+[ ] A local processed flag is not treated as proof that a remote effect occurred only once.
+[ ] The key is retained for the full period during which repetition must be recognized.
+[ ] Manual verification confirms one ticket row and one notification effect after repeated attempts.
+
+Verified course plan date: 2026-11-03

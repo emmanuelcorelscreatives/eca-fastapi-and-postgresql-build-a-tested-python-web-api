@@ -1,0 +1,12 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 39: Runtime configuration
+Resource: Local configuration check
+Purpose: Commands and interpretation for the configuration-only exercise. ([docs.docker.com](https://docs.docker.com/reference/cli/docker/compose/config?utm_source=openai))
+
+From the directory containing compose.yaml, with Docker available and the practice files saved:
+
+docker compose --env-file local.env config --quiet
+docker compose --env-file local.env run --rm --no-deps api
+
+The first command checks the Compose configuration without printing the rendered model. The second starts a one-off API configuration probe without starting the db service; it does not establish a PostgreSQL connection. Check the report for environment=local, host=db, secret_read=yes, and database_url=constructed (not printed). These are values to check for after execution, not a transcript of an executed run. If a file read fails, check the secret’s path and the container user’s access to its mounted file before changing application settings. Compose interpolation and service environment assignment are separate steps. ([docs.docker.com](https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/?utm_source=openai))
+
+Verified course plan date: 2026-11-03

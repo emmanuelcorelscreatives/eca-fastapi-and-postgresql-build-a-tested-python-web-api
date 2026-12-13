@@ -1,0 +1,12 @@
+# Deny by default: an explicit, reviewable build context.
+**
+!requirements.txt
+!app/
+!app/*.py
+!alembic/
+!alembic/env.py
+!alembic/versions/
+!alembic/versions/0001_initial.py
+!alembic.ini
+!packaging/
+!packaging/Dockerfile

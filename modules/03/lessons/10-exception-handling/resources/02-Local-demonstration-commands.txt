@@ -1,0 +1,17 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 10: Exception handling
+Resource: Local demonstration commands
+Purpose: Run the example and compare a successful lookup, a missing ticket, and a simulated temporary failure.
+
+From the directory containing main.py, with the course environment active:
+
+Terminal 1:
+python -m uvicorn main:app --reload
+
+Terminal 2:
+curl -sS -w '\nHTTP %{http_code}\n' http://127.0.0.1:8000/tickets/1
+curl -sS -w '\nHTTP %{http_code}\n' http://127.0.0.1:8000/tickets/99
+curl -sS -w '\nHTTP %{http_code}\n' http://127.0.0.1:8000/tickets/2
+
+In PowerShell, replace curl with curl.exe if curl resolves to a PowerShell command. Compare the response for ticket 2 with the diagnostic traceback in Terminal 1.
+
+Verified course plan date: 2026-11-03

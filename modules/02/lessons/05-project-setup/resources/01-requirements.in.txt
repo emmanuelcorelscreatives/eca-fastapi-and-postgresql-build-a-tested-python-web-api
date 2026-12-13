@@ -1,0 +1,15 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 5: Project setup
+Resource: requirements.in
+Purpose: Direct package pins for the demonstrated Python 3.12 setup. Release and platform records for the selected components: ([pypi.org](https://pypi.org/project/fastapi/?utm_source=openai))
+
+fastapi==0.162.0
+pydantic==2.14.2
+SQLAlchemy==2.0.55
+alembic==1.20.1
+psycopg[binary]==3.3.6
+uvicorn==0.54.0
+pytest==9.2.0
+httpx==0.28.1
+
+
+Verified course plan date: 2026-11-03

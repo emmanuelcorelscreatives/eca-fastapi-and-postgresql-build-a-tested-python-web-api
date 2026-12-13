@@ -1,0 +1,63 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 2: ASGI and request flow
+Resource: ASGI request-flow demonstration
+Purpose: Complete source and commands for the two-request waiting comparison.
+
+Create asgi_flow.py:
+
+import asyncio
+import time
+
+
+async def app(scope, receive, send):
+    if scope["type"] != "http":
+        return
+
+    path = scope["path"]
+    if path == "/wait":
+        await asyncio.sleep(2)
+        body = b"wait done"
+    elif path == "/block":
+        time.sleep(2)
+        body = b"block done"
+    else:
+        body = b"ready"
+
+    await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"text/plain; charset=utf-8")]})
+    await send({"type": "http.response.body", "body": body})
+
+Create probe_flow.py in the same folder:
+
+import concurrent.futures
+import sys
+import time
+import urllib.request
+
+
+path = sys.argv[1]
+url = f"http://127.0.0.1:8000/{path}"
+
+
+def fetch(number):
+    started = time.perf_counter()
+    with urllib.request.urlopen(url) as response:
+        body = response.read().decode()
+    return number, round(time.perf_counter() - started, 2), body
+
+
+started = time.perf_counter()
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    futures = [pool.submit(fetch, number) for number in (1, 2)]
+    for future in concurrent.futures.as_completed(futures):
+        print(*future.result())
+print("total", round(time.perf_counter() - started, 2))
+
+With Uvicorn available in your Python environment, run in terminal one:
+python -m uvicorn asgi_flow:app --host 127.0.0.1 --port 8000 --workers 1 --loop asyncio --lifespan off
+
+Open http://127.0.0.1:8000/ to check for ready. Keep terminal one running. In terminal two, run:
+python probe_flow.py wait
+python probe_flow.py block
+
+Compare each pair's total elapsed time. The wait case should generally be near two seconds; the block case should generally be nearer four. These are expectations, not fixed output. If your Windows Python launcher is py, replace the initial python in each command with py.
+
+Verified course plan date: 2026-11-03

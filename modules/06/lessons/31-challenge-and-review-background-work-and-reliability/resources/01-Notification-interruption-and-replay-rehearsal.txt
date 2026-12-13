@@ -1,0 +1,91 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 31: Challenge and review: Background work and reliability
+Resource: Notification interruption and replay rehearsal
+Purpose: Run the controlled PostgreSQL scenario in order and retain each observed status-and-effect result.
+
+Use a disposable PostgreSQL database and a psql-compatible PostgreSQL connection URL. In a Unix shell, connect with: psql "$DATABASE_URL"
+In PowerShell, connect with: psql $env:DATABASE_URL
+
+Enter the following SQL in psql, one section at a time. Do not run the cleanup until you have saved the observed results.
+
+-- Setup: run once on a fresh disposable database.
+CREATE SCHEMA notification_review;
+CREATE TABLE notification_review.outbox (
+    event_id text PRIMARY KEY,
+    ticket_id bigint NOT NULL,
+    status text NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'working', 'delivered'))
+);
+CREATE TABLE notification_review.deliveries (
+    event_id text NOT NULL REFERENCES notification_review.outbox (event_id),
+    recipient text NOT NULL
+);
+INSERT INTO notification_review.outbox (event_id, ticket_id)
+VALUES ('ticket-101-created', 101);
+
+-- Use this same observation query at every indicated checkpoint.
+SELECT o.event_id, o.status, count(d.event_id) AS effects
+FROM notification_review.outbox AS o
+LEFT JOIN notification_review.deliveries AS d
+    ON d.event_id = o.event_id
+WHERE o.event_id = 'ticket-101-created'
+GROUP BY o.event_id, o.status;
+
+-- Checkpoint 1: simulate interruption of an unfinished database claim.
+BEGIN;
+UPDATE notification_review.outbox
+SET status = 'working'
+WHERE event_id = 'ticket-101-created' AND status = 'pending'
+RETURNING event_id, status;
+ROLLBACK;
+-- Run the observation query. Expected: pending; effects = 0.
+
+-- Checkpoint 2: unsafe effect commits before acknowledgement.
+INSERT INTO notification_review.deliveries (event_id, recipient)
+VALUES ('ticket-101-created', 'requester@example.invalid');
+-- Run the observation query. Expected: pending; effects = 1.
+
+-- Replay without protection; expose the gap.
+INSERT INTO notification_review.deliveries (event_id, recipient)
+VALUES ('ticket-101-created', 'requester@example.invalid');
+-- Run the observation query. Expected: pending; effects = 2.
+
+-- Repair this disposable rehearsal, not a production schema.
+DELETE FROM notification_review.deliveries
+WHERE event_id = 'ticket-101-created';
+ALTER TABLE notification_review.deliveries
+ADD CONSTRAINT deliveries_event_id_key UNIQUE (event_id);
+
+-- Corrected effect; its statement commits, but acknowledgement has not happened.
+INSERT INTO notification_review.deliveries (event_id, recipient)
+VALUES ('ticket-101-created', 'requester@example.invalid')
+ON CONFLICT (event_id) DO NOTHING
+RETURNING event_id;
+-- Run the observation query. Expected: pending; effects = 1.
+
+-- Replay after the effect, before acknowledgement.
+INSERT INTO notification_review.deliveries (event_id, recipient)
+VALUES ('ticket-101-created', 'requester@example.invalid')
+ON CONFLICT (event_id) DO NOTHING
+RETURNING event_id;
+-- Run the observation query. Expected: pending; effects = 1.
+
+-- Acknowledge only after checking the effect.
+UPDATE notification_review.outbox
+SET status = 'delivered'
+WHERE event_id = 'ticket-101-created'
+RETURNING event_id, status;
+-- Run the observation query. Expected: delivered; effects = 1.
+
+-- One more duplicate attempt must leave the count unchanged.
+INSERT INTO notification_review.deliveries (event_id, recipient)
+VALUES ('ticket-101-created', 'requester@example.invalid')
+ON CONFLICT (event_id) DO NOTHING
+RETURNING event_id;
+-- Run the observation query. Expected: delivered; effects = 1.
+
+-- Optional cleanup, only in the disposable database.
+DROP SCHEMA notification_review CASCADE;
+
+Record the actual output at each checkpoint. PostgreSQL rolls back an incomplete transaction when the connection closes; ROLLBACK here models that database outcome, not a live process crash. Row locking, unique constraints, and ON CONFLICT support the distinct steps of this rehearsal. ([postgresql.org](https://www.postgresql.org/docs/current/protocol-overview.html?utm_source=openai))
+
+Verified course plan date: 2026-11-03

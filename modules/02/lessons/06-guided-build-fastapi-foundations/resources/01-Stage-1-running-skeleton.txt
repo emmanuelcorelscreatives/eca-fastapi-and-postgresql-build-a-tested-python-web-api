@@ -1,0 +1,44 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 6: Guided build: FastAPI foundations
+Resource: Stage 1 running skeleton
+Purpose: Copy the demonstrated application into the existing project and compare the three demonstrated request outcomes.
+
+Save as main.py at the project root:
+
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+
+class TicketInput(BaseModel):
+    title: str = Field(min_length=1)
+
+
+class TicketPreview(BaseModel):
+    title: str
+    message: str
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/tickets", response_model=TicketPreview)
+def preview_ticket(ticket: TicketInput) -> TicketPreview:
+    return TicketPreview(
+        title=ticket.title,
+        message="Valid ticket input; nothing stored",
+    )
+
+With the previously prepared environment active, run from the project root:
+python -m uvicorn main:app --reload
+
+Open http://127.0.0.1:8000/health. Expected response: {"status":"ok"}.
+Open http://127.0.0.1:8000/docs. Under POST /tickets, select Try it out and execute each body separately:
+{"title":"Printer jam"} → expected status 200; response contains the submitted title and "Valid ticket input; nothing stored".
+{"title":""} → expected status 422; response detail identifies the title field in the request body.
+
+This preview checks input; it does not save a ticket.
+
+Verified course plan date: 2026-11-03

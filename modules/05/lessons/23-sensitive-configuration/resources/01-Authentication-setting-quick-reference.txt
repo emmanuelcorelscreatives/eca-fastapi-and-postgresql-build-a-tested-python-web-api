@@ -1,0 +1,37 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 23: Sensitive configuration
+Resource: Authentication setting quick reference
+Purpose: Copyable configuration and local verification steps, grounded in the Pydantic Settings and SecretStr documentation, FastAPI settings guidance, Git ignore behavior, and GitHub’s credential-remediation guidance. ([pydantic.dev](https://pydantic.dev/docs/validation/dev/concepts/pydantic_settings/?utm_source=openai))
+
+app/config.py
+from functools import lru_cache
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class AuthSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="AUTH_")
+    provider_client_secret: SecretStr = Field(min_length=1)
+
+@lru_cache
+def get_auth_settings() -> AuthSettings:
+    return AuthSettings()
+
+.env.example
+AUTH_PROVIDER_CLIENT_SECRET=
+
+.gitignore additions
+.env
+.env.*
+!.env.example
+
+Local Bash check: enter a disposable value when prompted; no characters will echo.
+read -r -s -p 'Client secret: ' AUTH_PROVIDER_CLIENT_SECRET; printf '\n'; export AUTH_PROVIDER_CLIENT_SECRET
+python -c 'from app.config import get_auth_settings; s = get_auth_settings(); print("credential ready:", bool(s.provider_client_secret.get_secret_value()))'
+env -u AUTH_PROVIDER_CLIENT_SECRET python -c 'from app.config import get_auth_settings; get_auth_settings()'
+git check-ignore -v .env
+git ls-files -- .env
+git status --short
+unset AUTH_PROVIDER_CLIENT_SECRET
+
+Provide real credentials through an approved runtime secret source. Do not put a value in .env.example, print it, or commit it. If a real credential was committed or shared, revoke or rotate it through its provider.
+
+Verified course plan date: 2026-11-03

@@ -1,0 +1,33 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 25: Challenge and review: Identity and permissions
+Resource: Account fixture and verification record
+Purpose: Prepare distinct test identities and retain a non-secret account of the observed checks.
+
+Fixture requirements:
+[ ] ALICE_TOKEN: credential for a requester who owns ALICE_TICKET_ID.
+[ ] BOB_TOKEN: credential for a different requester who owns BOB_TICKET_ID.
+[ ] AGENT_TOKEN: credential for an agent assigned to Alice's ticket but not Bob's.
+[ ] ADMIN_TOKEN: credential for an administrator allowed to read Alice's ticket.
+[ ] ALICE_TICKET_ID and BOB_TICKET_ID identify two different tickets in the local test data.
+[ ] BASE_URL is set if the API is not at http://127.0.0.1:8000.
+
+In a Bash-compatible shell, enter credentials without displaying their values:
+read -rs ALICE_TOKEN; export ALICE_TOKEN
+read -rs BOB_TOKEN; export BOB_TOKEN
+read -rs AGENT_TOKEN; export AGENT_TOKEN
+read -rs ADMIN_TOKEN; export ADMIN_TOKEN
+read -r ALICE_TICKET_ID; export ALICE_TICKET_ID
+read -r BOB_TICKET_ID; export BOB_TICKET_ID
+
+Run:
+python -m pytest -q tests/test_ticket_access_review.py
+
+Verification record, to complete after the run:
+Fixture: Alice owns her ticket; Bob owns his; the agent is assigned only to Alice's; the administrator has the permitted role.
+Expected: own-ticket, assigned-agent, and administrator reads return 200 with the requested ID. Cross-requester and unassigned-agent reads return the contract's denied status without ticket fields.
+Command: python -m pytest -q tests/test_ticket_access_review.py
+Observed outcome: [enter the actual outcome]
+Correction, if made: [enter the actual permission change]
+Retest outcome: [enter the actual outcome]
+Never include credential values or ticket response bodies in this record.
+
+Verified course plan date: 2026-11-03

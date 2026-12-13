@@ -1,0 +1,23 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 45: Restore and rollback
+Resource: Restore decision worksheet
+Purpose: Record the application-and-database compatibility decision before restoring a prior version.
+
+Current application image and immutable identifier: ______
+Candidate application image and immutable identifier: ______
+Database/environment checked: ______
+Current applied Alembic revision or revisions: ______
+Candidate code and migration revision reviewed: ______
+Candidate-required tables, columns, types, constraints, and data meanings: ______
+Read-only schema checks and observed results: ______
+Stored-data checks and observed results: ______
+Rehearsal database copy and backup point: ______
+Candidate read, write, and background-work rehearsal results: ______
+Decision: image-only restoration / tested compatibility repair then image restoration / separately approved database recovery / hold restoration
+Reason for decision: ______
+Writes or data the chosen route cannot preserve without further work: ______
+Stop condition and approval before changing the running service: ______
+Post-change image, revision, and representative operation checks: ______
+
+Reference basis: Alembic documents its current-revision and history commands. ([alembic.sqlalchemy.org](https://alembic.sqlalchemy.org/en/latest/tutorial.html?utm_source=openai)) PostgreSQL documents column metadata and the visibility limits of its information schema. ([postgresql.org](https://www.postgresql.org/docs/current/infoschema-columns.html?utm_source=openai)) PostgreSQL temporary tables are session-scoped, and its system functions identify the session’s temporary schema. ([postgresql.org](https://www.postgresql.org/docs/18/sql-createtable.html?utm_source=openai)) PostgreSQL documents column changes, including dropping and renaming columns. ([postgresql.org](https://www.postgresql.org/docs/current/sql-altertable.html?utm_source=openai)) Alembic treats downgrade as a separate migration command; changing a Compose service image does not itself reverse a database migration. ([alembic.sqlalchemy.org](https://alembic.sqlalchemy.org/en/latest/api/commands.html?utm_source=openai))
+
+Verified course plan date: 2026-11-03

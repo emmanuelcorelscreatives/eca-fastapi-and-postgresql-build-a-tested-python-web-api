@@ -1,0 +1,72 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 28: Idempotency
+Resource: idempotency-demo-commands
+Purpose: Repeat the ticket request and notification delivery checks against the running course project.
+
+Prerequisites: the API and PostgreSQL are running, "REQUESTER_TOKEN" contains a valid requester token, "DATABASE_URL" is available to "psql", and the idempotency migration has been applied.
+
+KEY=$(python -c 'import uuid; print(uuid.uuid4())')
+BODY='{"title":"Printer is offline","description":"Third-floor printer shows error 51."}'
+
+curl -sS \
+  -D /tmp/first.headers \
+  -o /tmp/first.json \
+  -X POST http://127.0.0.1:8000/tickets \
+  -H "Authorization: Bearer $REQUESTER_TOKEN" \
+  -H "Idempotency-Key: $KEY" \
+  -H "Content-Type: application/json" \
+  -d "$BODY"
+
+FIRST_ID=$(jq -r '.id' /tmp/first.json)
+printf 'first status=%s id=%s\n' \
+  "$(awk 'NR==1 {print $2}' /tmp/first.headers)" \
+  "$FIRST_ID"
+
+curl -sS \
+  -D /tmp/second.headers \
+  -o /tmp/second.json \
+  -X POST http://127.0.0.1:8000/tickets \
+  -H "Authorization: Bearer $REQUESTER_TOKEN" \
+  -H "Idempotency-Key: $KEY" \
+  -H "Content-Type: application/json" \
+  -d "$BODY"
+
+SECOND_ID=$(jq -r '.id' /tmp/second.json)
+printf 'second status=%s id=%s\n' \
+  "$(awk 'NR==1 {print $2}' /tmp/second.headers)" \
+  "$SECOND_ID"
+
+test "$FIRST_ID" = "$SECOND_ID" && echo "same ticket id"
+
+curl -sS -i \
+  -X POST http://127.0.0.1:8000/tickets \
+  -H "Authorization: Bearer $REQUESTER_TOKEN" \
+  -H "Idempotency-Key: $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"VPN access fails","description":"Third-floor printer shows error 51."}'
+
+psql "$DATABASE_URL" -Atc \
+  "SELECT count(*) FROM tickets WHERE idempotency_key = '$KEY';"
+
+JOB_ID=$(psql "$DATABASE_URL" -Atc \
+  "SELECT id FROM outbox_messages WHERE topic = 'ticket.created' AND payload->>'ticket_id' = '$FIRST_ID';")
+
+JOB_ID="$JOB_ID" python - <<'PY'
+import os
+from uuid import UUID
+
+from app.db import SessionLocal
+from app.worker.tasks import deliver_ticket_notification
+
+message_id = UUID(os.environ["JOB_ID"])
+
+for attempt in (1, 2):
+    with SessionLocal() as db:
+        created = deliver_ticket_notification(message_id, db)
+    outcome = "created effect" if created else "duplicate ignored"
+    print(f"attempt {attempt}: {outcome}")
+PY
+
+psql "$DATABASE_URL" -Atc \
+  "SELECT count(*) FROM notification_effects WHERE delivery_key = 'ticket.created:$JOB_ID';"
+
+Verified course plan date: 2026-11-03

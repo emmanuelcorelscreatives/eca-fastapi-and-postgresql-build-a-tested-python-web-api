@@ -1,0 +1,15 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 13: Challenge and review: Data contracts and errors
+Resource: Detail-route correction
+Purpose: The single-line application edit to make after retaining the first test run.
+
+In app.py, replace:
+@app.get("/tickets/{ticket_id}", response_model=TicketInternal)
+
+with:
+@app.get("/tickets/{ticket_id}", response_model=TicketPublic)
+
+Leave the internal ticket dictionary and the assertions unchanged. Rerun:
+python -m pytest -q tests/test_contract.py
+
+
+Verified course plan date: 2026-11-03

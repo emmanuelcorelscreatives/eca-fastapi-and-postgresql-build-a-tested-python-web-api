@@ -1,0 +1,39 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 38: Container packaging
+Resource: Container packaging files
+Purpose: Copyable Dockerfile and build-context exclusions for the demonstrated project layout.
+
+Save as .dockerignore in the project root:
+.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+.git
+tests
+**/.env
+**/.env.*
+.coverage
+htmlcov
+
+Save as Dockerfile beside requirements.txt:
+FROM python:3.12-slim-bookworm AS build
+WORKDIR /build
+COPY requirements.txt ./
+RUN python -m venv /opt/venv
+RUN /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+
+FROM python:3.12-slim-bookworm
+WORKDIR /app
+ENV PATH="/opt/venv/bin:$PATH"
+RUN groupadd --system appgroup && useradd --system --gid appgroup --create-home --home-dir /home/emmanuel_corels emmanuel_corels
+COPY --from=build /opt/venv /opt/venv
+COPY --chown=emmanuel_corels:appgroup app/ ./app/
+COPY --chown=emmanuel_corels:appgroup alembic/ ./alembic/
+COPY --chown=emmanuel_corels:appgroup alembic.ini ./alembic.ini
+USER emmanuel_corels
+EXPOSE 8000
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+The build stage and selective COPY instructions leave build-only files out of the final image. ([docs.docker.com](https://docs.docker.com/build/building/multi-stage?utm_source=openai)) The ignore file removes matched files from the build context. ([docs.docker.com](https://docs.docker.com/build/concepts/context/?utm_source=openai)) The selected runtime user is set by USER. ([docs.docker.com](https://docs.docker.com/reference/dockerfile?utm_source=openai))
+
+Verified course plan date: 2026-11-03

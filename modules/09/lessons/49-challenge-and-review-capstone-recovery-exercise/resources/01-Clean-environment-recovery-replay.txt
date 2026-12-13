@@ -1,0 +1,72 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 49: Challenge and review: Capstone recovery exercise
+Resource: Clean-environment recovery replay
+Purpose: Record a reproducible baseline, controlled outage, recovery, and repeated acceptance result without storing secrets.
+
+Release and environment
+Repository clone address: [record a non-credential address]
+Release tag or commit requested: [ ]
+Commit printed by git rev-parse HEAD: [ ]
+Compose project name: [ ]
+Fresh environment and empty project storage confirmed: [how checked]
+Runtime settings supplied by the handover's approved method: [method only; no values]
+Service names and published API address: [ ]
+
+Baseline
+Compose configuration validation: [command, exit status, relevant non-secret output]
+Image build: [command, exit status]
+Database readiness: [command, observed result]
+Controlled migration: [exact command, exit status, observed result]
+API readiness: [address, expected status/body, observed status/body]
+Documented API check: [address, expected result, observed result]
+Ticket acceptance check: [command or test identifier, test-data reference, expected result, observed result, exit status, ticket identifier if genuinely returned]
+
+Failure and recovery
+Outage command: [ ]
+Database container state: [ ]
+API readiness during outage: [expected status/body; observed status/body or connection error]
+Relevant log locations and time window: [ ]; redact secrets and sensitive payloads
+Recovery commands in actual order: [ ]
+Database ready again: [observed result]
+API ready again: [observed result and elapsed time]
+Repeated ticket acceptance check: [same check or documented repeat-safe variant, expected result, observed result, exit status]
+Ticket data compared with baseline: [fields or identifier actually checked]
+
+Handover review
+Instruction that required interpretation: [ ]
+Precise replacement instruction, including how to verify it: [ ]
+Largest remaining uncertainty: [ ]
+Single highest-priority improvement and why it reduces that uncertainty: [ ]
+Evidence file locations: [ ]; retain non-secret outputs only.
+
+Shell sequence for the demonstrated Compose project, after supplying settings through the handover:
+read -r -p "Repository clone address: " REPO_URL
+read -r -p "Release tag or commit: " RELEASE_REF
+git clone "$REPO_URL" capstone-replay
+git -C capstone-replay checkout --detach "$RELEASE_REF"
+cd capstone-replay
+git rev-parse HEAD
+export COMPOSE_PROJECT_NAME=capstone-replay-49
+docker compose config --services
+docker compose config --quiet
+docker compose build
+docker compose up -d db
+docker compose ps --all
+docker compose exec -T db sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+[Run the handover's controlled migration command; stop if it fails.]
+docker compose up -d
+docker compose ps --all
+curl --max-time 5 -i http://localhost:8000/ready
+curl --max-time 5 -i http://localhost:8000/openapi.json
+[Run and record the handover's ticket acceptance check.]
+docker compose stop db
+docker compose ps --all
+curl --max-time 5 -i http://localhost:8000/ready
+docker compose logs --since 5m api db
+docker compose start db
+docker compose exec -T db sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+curl --max-time 5 -i http://localhost:8000/ready
+[Repeat and record the ticket acceptance check using the handover's repeat-safe procedure.]
+
+Use the handover's service names, port, readiness path, migration command, and acceptance command wherever they differ from this walkthrough. Run this sequence only against a disposable local project; do not remove a database volume to simulate the outage.
+
+Verified course plan date: 2026-11-03

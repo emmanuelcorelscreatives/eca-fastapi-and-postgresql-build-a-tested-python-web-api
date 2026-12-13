@@ -1,0 +1,67 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 14: SQLAlchemy models
+Resource: Ticket and comment SQLAlchemy models
+Purpose: Provides the complete persistence mapping demonstrated in the lesson.
+
+from __future__ import annotations
+
+from sqlalchemy import CheckConstraint, ForeignKey, String, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Ticket(Base):
+    __tablename__ = "tickets"
+    __table_args__ = (
+        CheckConstraint(
+            "char_length(btrim(title)) > 0",
+            name="ck_tickets_title_not_blank",
+        ),
+        CheckConstraint(
+            "status IN ('open', 'in_progress', 'closed')",
+            name="ck_tickets_status_allowed",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        server_default="open",
+    )
+
+    comments: Mapped[list["Comment"]] = relationship(
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class Comment(Base):
+    __tablename__ = "comments"
+    __table_args__ = (
+        CheckConstraint(
+            "char_length(btrim(body)) > 0",
+            name="ck_comments_body_not_blank",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ticket_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "tickets.id",
+            ondelete="CASCADE",
+            name="fk_comments_ticket_id_tickets",
+        ),
+        nullable=False,
+    )
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+
+    ticket: Mapped["Ticket"] = relationship(back_populates="comments")
+
+
+Verified course plan date: 2026-11-03

@@ -1,0 +1,57 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 42: Guided build: Containers and deployment
+Resource: Container run sequence
+Purpose: Repeatable local run, isolated training-target simulation, and conditional remote-target commands.
+
+Create uncommitted .env and training.env files in the project directory. Give each its own private POSTGRES_PASSWORD and matching DATABASE_URL. Use URL-encoded password characters where required. Values have this shape; replace both password placeholders with the same private value within each file:
+
+.env:
+APP_PORT=8000
+POSTGRES_PASSWORD=replace_with_a_private_local_value
+DATABASE_URL=postgresql+psycopg://tickets:replace_with_a_private_local_value@db:5432/tickets
+
+training.env:
+APP_PORT=18000
+POSTGRES_PASSWORD=replace_with_a_different_private_value
+DATABASE_URL=postgresql+psycopg://tickets:replace_with_a_different_private_value@db:5432/tickets
+
+From the directory containing compose.yaml, run each command only after the preceding command succeeds.
+
+LOCAL:
+docker compose -p tickets-local config -q
+docker compose -p tickets-local build api
+docker compose -p tickets-local up -d --wait db
+docker compose -p tickets-local run --rm migrate
+docker compose -p tickets-local up -d --no-deps api
+docker compose -p tickets-local ps
+curl -i http://127.0.0.1:8000/health
+Open http://127.0.0.1:8000/docs
+
+LOCAL SIMULATION OF TRAINING TARGET:
+docker compose --env-file training.env -p tickets-training config -q
+docker compose --env-file training.env -p tickets-training build api
+docker compose --env-file training.env -p tickets-training up -d --wait db
+docker compose --env-file training.env -p tickets-training run --rm migrate
+docker compose --env-file training.env -p tickets-training up -d --no-deps api
+docker compose --env-file training.env -p tickets-training ps
+curl -i http://127.0.0.1:18000/health
+Open http://127.0.0.1:18000/docs
+
+REMOTE TRAINING MACHINE, ONLY IF SUPPLIED: Replace <user> and <host> with the authorized SSH login and actual machine hostname. Verify access before running the deployment sequence. Use a private training.env appropriate to that machine. Run from the local project directory; builds use its source and the selected remote Docker engine.
+docker context create training --docker host=ssh://<user>@<host>
+docker --context training info
+docker --context training compose --env-file training.env -p tickets-training config -q
+docker --context training compose --env-file training.env -p tickets-training build api
+docker --context training compose --env-file training.env -p tickets-training up -d --wait db
+docker --context training compose --env-file training.env -p tickets-training run --rm migrate
+docker --context training compose --env-file training.env -p tickets-training up -d --no-deps api
+docker --context training compose --env-file training.env -p tickets-training ps
+In another local terminal, forward the training machine's loopback port:
+ssh -L 18000:127.0.0.1:18000 <user>@<host>
+With the forwarding session connected, request http://127.0.0.1:18000/health and open http://127.0.0.1:18000/docs. Stop a local training simulation on port 18000 before opening that forward.
+
+CLEANUP WITHOUT REMOVING DATABASE VOLUMES:
+docker compose -p tickets-local down
+docker compose --env-file training.env -p tickets-training down
+
+
+Verified course plan date: 2026-11-03

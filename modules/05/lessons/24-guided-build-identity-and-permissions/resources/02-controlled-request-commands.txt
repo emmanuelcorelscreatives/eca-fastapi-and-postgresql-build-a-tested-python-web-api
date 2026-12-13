@@ -1,0 +1,32 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 24: Guided build: Identity and permissions
+Resource: controlled-request-commands
+Purpose: Run representative requests with real controlled-account credentials and IDs read from the running service.
+
+Run the existing app and supply valid credentials issued for four provisioned accounts. Enter tokens only at silent prompts; never paste token values into the commands or save them in this file.
+
+python -m uvicorn app.main:app --reload
+
+read -r -s REQUESTER_TOKEN; echo; export REQUESTER_TOKEN
+read -r -s OTHER_REQUESTER_TOKEN; echo; export OTHER_REQUESTER_TOKEN
+read -r -s AGENT_TOKEN; echo; export AGENT_TOKEN
+read -r -s ADMIN_TOKEN; echo; export ADMIN_TOKEN
+
+curl -i -X POST http://127.0.0.1:8000/tickets -H "Authorization: Bearer $REQUESTER_TOKEN" -H "Content-Type: application/json" -d '{"title":"Printer offline","description":"Second floor"}'
+# Enter the id returned by that creation request:
+read -r TICKET_ID
+
+curl -i http://127.0.0.1:8000/tickets/$TICKET_ID -H "Authorization: Bearer $REQUESTER_TOKEN"
+curl -i http://127.0.0.1:8000/tickets/$TICKET_ID -H "Authorization: Bearer $OTHER_REQUESTER_TOKEN"
+curl -i http://127.0.0.1:8000/tickets -H "Authorization: Bearer $REQUESTER_TOKEN"
+curl -i http://127.0.0.1:8000/tickets -H "Authorization: Bearer $OTHER_REQUESTER_TOKEN"
+curl -i -X PATCH http://127.0.0.1:8000/tickets/$TICKET_ID/status -H "Authorization: Bearer $REQUESTER_TOKEN" -H "Content-Type: application/json" -d '{"status":"in_progress"}'
+
+curl -i http://127.0.0.1:8000/tickets/$TICKET_ID -H "Authorization: Bearer $AGENT_TOKEN"
+curl -i http://127.0.0.1:8000/tickets/$TICKET_ID -H "Authorization: Bearer $ADMIN_TOKEN"
+# Enter the database id of the active agent account:
+read -r AGENT_ID
+curl -i -X PATCH http://127.0.0.1:8000/tickets/$TICKET_ID/assignee -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" -d "{\"agent_id\":$AGENT_ID}"
+curl -i http://127.0.0.1:8000/tickets/$TICKET_ID -H "Authorization: Bearer $AGENT_TOKEN"
+curl -i -X PATCH http://127.0.0.1:8000/tickets/$TICKET_ID/status -H "Authorization: Bearer $AGENT_TOKEN" -H "Content-Type: application/json" -d '{"status":"in_progress"}'
+
+Verified course plan date: 2026-11-03

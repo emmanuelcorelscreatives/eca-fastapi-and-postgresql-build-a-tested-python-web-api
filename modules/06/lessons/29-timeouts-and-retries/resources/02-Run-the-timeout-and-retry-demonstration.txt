@@ -1,0 +1,12 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 29: Timeouts and retries
+Resource: Run the timeout and retry demonstration
+Purpose: Commands for executing the demonstration on common local Python installations.
+
+macOS or Linux, and Windows installations where python is on PATH:
+python notifications_demo.py
+
+Windows with the Python launcher:
+py notifications_demo.py
+
+
+Verified course plan date: 2026-11-03

@@ -1,0 +1,66 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 37: Challenge and review: Testing and diagnostics
+Resource: testing-diagnostics-regression-commands
+Purpose: Provides the exact commands for recording, detecting, restoring, and rechecking the two controlled regressions.
+
+Run from the repository root.
+
+BASH OR GIT BASH
+
+1. Prepare the evidence directory and verify the baseline:
+
+git status --short
+python -c "from pathlib import Path; Path('artifacts/test-results').mkdir(parents=True, exist_ok=True)"
+python -m pytest tests/integration/test_seeded_schema.py::test_seeded_schema_keeps_ticket_requester_required tests/integration/test_access_control.py::test_requester_cannot_read_another_requesters_ticket -q
+
+2. After temporarily changing requester_id to nullable=True in alembic/versions/0001_create_ticket_tables.py:
+
+git diff -- alembic/versions/0001_create_ticket_tables.py > artifacts/test-results/schema-regression.patch
+set -o pipefail
+python -m pytest tests/integration/test_seeded_schema.py::test_seeded_schema_keeps_ticket_requester_required -q --junitxml=artifacts/test-results/schema-regression-failing.xml 2>&1 | tee artifacts/test-results/schema-regression-failing.txt
+echo $?
+
+The expected pytest exit status for a detected regression is 1.
+
+3. Restore the schema implementation and rerun the focused check:
+
+git restore -- alembic/versions/0001_create_ticket_tables.py
+python -m pytest tests/integration/test_seeded_schema.py::test_seeded_schema_keeps_ticket_requester_required -q --junitxml=artifacts/test-results/schema-regression-passing.xml 2>&1 | tee artifacts/test-results/schema-regression-passing.txt
+echo $?
+
+The expected exit status after correction is 0.
+
+4. After temporarily replacing the ownership comparison in app/security/permissions.py with return principal.role == Role.requester:
+
+git diff -- app/security/permissions.py > artifacts/test-results/access-regression.patch
+python -m pytest tests/integration/test_access_control.py::test_requester_cannot_read_another_requesters_ticket -q --junitxml=artifacts/test-results/access-regression-failing.xml 2>&1 | tee artifacts/test-results/access-regression-failing.txt
+echo $?
+
+The expected pytest exit status for a detected regression is 1.
+
+5. Restore access control and run the corrected focused checks:
+
+git restore -- app/security/permissions.py
+python -m pytest tests/integration/test_seeded_schema.py::test_seeded_schema_keeps_ticket_requester_required tests/integration/test_access_control.py::test_requester_cannot_read_another_requesters_ticket -q --junitxml=artifacts/test-results/regressions-corrected.xml 2>&1 | tee artifacts/test-results/regressions-corrected.txt
+echo $?
+
+6. Run the complete suite and verify that the mutated source files are restored:
+
+python -m pytest -q --junitxml=artifacts/test-results/full-suite.xml 2>&1 | tee artifacts/test-results/full-suite.txt
+echo $?
+git diff --exit-code -- alembic/versions/0001_create_ticket_tables.py app/security/permissions.py
+echo $?
+
+POWERSHELL OUTPUT-CAPTURE ALTERNATIVE
+
+Use the same pytest arguments, replacing each Bash tee pipeline with Tee-Object. For example:
+
+python -m pytest tests/integration/test_seeded_schema.py::test_seeded_schema_keeps_ticket_requester_required -q --junitxml=artifacts/test-results/schema-regression-failing.xml 2>&1 | Tee-Object -FilePath artifacts/test-results/schema-regression-failing.txt
+$LASTEXITCODE
+
+python -m pytest tests/integration/test_access_control.py::test_requester_cannot_read_another_requesters_ticket -q --junitxml=artifacts/test-results/access-regression-failing.xml 2>&1 | Tee-Object -FilePath artifacts/test-results/access-regression-failing.txt
+$LASTEXITCODE
+
+python -m pytest -q --junitxml=artifacts/test-results/full-suite.xml 2>&1 | Tee-Object -FilePath artifacts/test-results/full-suite.txt
+$LASTEXITCODE
+
+Verified course plan date: 2026-11-03

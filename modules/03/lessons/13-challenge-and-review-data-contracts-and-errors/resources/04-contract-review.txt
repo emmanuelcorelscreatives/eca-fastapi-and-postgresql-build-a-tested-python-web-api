@@ -1,0 +1,24 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 13: Challenge and review: Data contracts and errors
+Resource: contract-review.txt
+Purpose: Retain the request, expected contract, actual first-run evidence, correction, and rerun result without supplying invented observations.
+
+Operation checked: GET /tickets/7
+Request body: none
+Expected status: 200
+Expected response: {"id": 7, "title": "Printer offline", "description": "Third floor"}
+Observed first-run status and response, or exact assertion output:
+
+Expected detail-response schema reference: #/components/schemas/TicketPublic
+Observed first-run detail-response schema reference, or exact assertion output:
+
+Create input: {"title": "Printer offline", "description": "Third floor"}
+Create and list check results from first run:
+
+Correction made: Change the GET /tickets/{ticket_id} response_model from TicketInternal to TicketPublic.
+Rerun command: python -m pytest -q tests/test_contract.py
+Actual rerun result:
+
+Any remaining difference between response, documentation, and expected fields:
+
+
+Verified course plan date: 2026-11-03

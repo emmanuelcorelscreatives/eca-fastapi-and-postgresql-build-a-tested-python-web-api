@@ -1,0 +1,28 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 21: Authorization dependencies
+Resource: ticket-permissions.txt
+Purpose: A permission matrix and access-point checklist for applying the lesson to the ticket service.
+
+Ticket service permission matrix
+
+Action                         Requester             Agent       Administrator
+Create ticket                  Own ticket only       Denied      Denied
+List tickets                   Own tickets only      All         All
+Read ticket                   Own ticket only       All         All
+Change ticket status          Denied                Allowed     Allowed
+Delete ticket                 Denied                Denied      Allowed
+
+Implementation checks
+[ ] User ID and role come from the authenticated-user dependency.
+[ ] A new ticket's requester_id comes from the authenticated user, not the request body.
+[ ] The requester list query restricts Ticket.requester_id before ordering and pagination.
+[ ] A list count uses the same ownership restriction as its rows.
+[ ] An individual read checks the stored ticket's requester_id.
+[ ] A cross-user requester read returns 404 without ticket fields.
+[ ] Status updates require agent or administrator.
+[ ] Deletion requires administrator.
+[ ] An unrecognized role is denied.
+[ ] Denied writes leave the stored ticket unchanged.
+
+For a manual read check, use ticket IDs already present in your service. Set OWN_TICKET_ID to a ticket owned by the authenticated requester and OTHER_TICKET_ID to one owned by a different requester. Use authenticated requester and agent credentials already available in your working setup; do not store their tokens in this worksheet.
+
+Verified course plan date: 2026-11-03

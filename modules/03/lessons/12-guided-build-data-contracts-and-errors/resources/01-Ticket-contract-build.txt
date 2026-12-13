@@ -1,0 +1,120 @@
+FastAPI and PostgreSQL: Build a Tested Python Web API — Lesson 12: Guided build: Data contracts and errors
+Resource: Ticket contract build
+Purpose: Complete route file, application integration lines, and request examples for the guided build.
+
+Create app/tickets.py:
+
+from itertools import count
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
+
+router = APIRouter()
+
+
+class TicketContext(BaseModel):
+    product: str = Field(min_length=1)
+    severity: Literal["low", "high"]
+
+
+class TicketCreate(BaseModel):
+    title: str = Field(min_length=1)
+    description: str = Field(min_length=1)
+    context: TicketContext
+
+
+class TicketPublic(BaseModel):
+    id: int
+    title: str
+    description: str
+    context: TicketContext
+    status: Literal["open", "closed"]
+
+
+class TicketPage(BaseModel):
+    items: list[TicketPublic]
+    total: int
+    offset: int
+    limit: int
+
+
+class ErrorResponse(BaseModel):
+    detail: str
+
+
+tickets: dict[int, dict] = {}
+ticket_ids = count(1)
+
+
+@router.post("/tickets", response_model=TicketPublic, status_code=201)
+def create_ticket(payload: TicketCreate):
+    ticket = {
+        "id": next(ticket_ids),
+        **payload.model_dump(),
+        "status": "open",
+    }
+    tickets[ticket["id"]] = ticket
+    return ticket
+
+
+@router.get("/tickets", response_model=TicketPage)
+def list_tickets(
+    status: Literal["open", "closed"] | None = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 10,
+):
+    matching = list(tickets.values())
+    if status is not None:
+        matching = [ticket for ticket in matching if ticket["status"] == status]
+    total = len(matching)
+    return {
+        "items": matching[offset : offset + limit],
+        "total": total,
+        "offset": offset,
+        "limit": limit,
+    }
+
+
+@router.get(
+    "/tickets/{ticket_id}",
+    response_model=TicketPublic,
+    responses={404: {"model": ErrorResponse, "description": "Ticket not found"}},
+)
+def read_ticket(ticket_id: int):
+    ticket = tickets.get(ticket_id)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    return ticket
+
+In the existing app/main.py, add this import alongside the other imports:
+
+from app.tickets import router as tickets_router
+
+After the existing app = FastAPI() definition, add:
+
+app.include_router(tickets_router)
+
+Keep the existing health route and other existing application code. From the project root, run:
+
+python -m uvicorn app.main:app --reload
+
+Open http://127.0.0.1:8000/docs and submit these request bodies through POST /tickets → Try it out.
+
+First ticket:
+{
+  "title": "Cannot sign in",
+  "description": "Password reset link loops",
+  "context": {"product": "portal", "severity": "high"}
+}
+
+Second ticket:
+{
+  "title": "Printer is offline",
+  "description": "Office printer does not respond",
+  "context": {"product": "office", "severity": "low"}
+}
+
+For GET /tickets, try status=open, offset=0, limit=1; then offset=1; then status=closed. Use an id returned by POST for GET /tickets/{ticket_id}. For a validation example, change a create request’s context.severity to urgent. Ticket records in this example last only for the running application process.
+
+Verified course plan date: 2026-11-03
